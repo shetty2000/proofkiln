@@ -1,0 +1,179 @@
+import { expect, test } from "@playwright/test";
+import { ADMIN, CUSTOMER, login } from "./helpers";
+
+test("visitors are sent to log in, and APIs answer 401", async ({ page, request }) => {
+  for (const p of ["/account", "/admin", "/basket", "/checkout", "/admin/orders"]) {
+    await page.goto(p);
+    expect(page.url()).toContain("/login?next=");
+  }
+  for (const p of [
+    "/api/orders",
+    "/api/designs",
+    "/api/admin/orders",
+    "/api/admin/reports",
+    "/api/notifications",
+  ])
+    expect((await request.get(p)).status(), p).toBe(401);
+});
+test("customers cannot open the console or any admin API", async ({ page }) => {
+  await login(page, CUSTOMER);
+  await page.goto("/admin");
+  expect(page.url()).toMatch(/\/account$/);
+  const id = "11111111-1111-4111-8111-111111111111";
+  for (const p of [
+    "orders",
+    "customers",
+    "reports",
+    "reports/export",
+    `files/${id}`,
+    `customers/${id}`,
+    `emails/${id}`,
+  ])
+    expect((await page.request.get(`/api/admin/${p}`)).status(), p).toBe(403);
+  for (const p of [
+    "products",
+    "categories",
+    "materials",
+    "templates",
+    `orders/${id}/stage`,
+    `orders/${id}/archive`,
+    `items/${id}/proof`,
+    `items/${id}/generate`,
+    `items/${id}/csv`,
+  ])
+    expect((await page.request.post(`/api/admin/${p}`, { data: {} })).status(), p).toBe(403);
+  for (const p of ["pricing", "settings"])
+    expect((await page.request.put(`/api/admin/${p}`, { data: {} })).status(), p).toBe(403);
+});
+test("cross-site writes, bad bodies and wrong passwords are refused", async ({ request }) => {
+  expect(
+    (await request.post("/api/auth/logout", { headers: { origin: "https://evil.test" } })).status(),
+  ).toBe(403);
+  const bad = await request.post("/api/auth/login", { data: { email: "nope" } });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).error.details.fields).toHaveProperty("email");
+  const wrong = await request.post("/api/auth/login", {
+    data: { email: CUSTOMER.email, password: "wrong-password" },
+  });
+  const ghost = await request.post("/api/auth/login", {
+    data: { email: "ghost@example.test", password: "wrong-password" },
+  });
+  expect([wrong.status(), ghost.status()]).toEqual([401, 401]);
+  expect((await wrong.json()).error.message).toBe((await ghost.json()).error.message);
+});
+test("the server prices for itself and ignores the browser", async ({ request }) => {
+  const { data } = await (await request.get("/api/products/custom-labels")).json();
+  const p = data.product;
+  const config = {
+    width: 100,
+    height: 70,
+    materialId: p.materials[0].id,
+    orientation: "landscape",
+    quantity: 25,
+    options: { shape: "rounded", finish: "none" },
+  };
+  const q = await (
+    await request.post("/api/pricing/quote", { data: { productId: p.id, config, total_minor: 1 } })
+  ).json();
+  expect(q.data.price.total_minor).toBe(1800);
+  expect(
+    (
+      await request.post("/api/pricing/quote", {
+        data: { productId: p.id, config: { ...config, width: 5000 } },
+      })
+    ).status(),
+  ).toBe(400);
+});
+test("a forgotten password can be reset once", async ({ page, browser }) => {
+  await page.request.post("/api/auth/register", {
+    data: { full_name: "Reset Me", email: "reset@example.test", password: "first-password-1" },
+  });
+  await page.request.post("/api/auth/logout");
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill("reset@example.test");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText("no email was sent")).toBeVisible();
+  const admin = await (await browser.newContext()).newPage();
+  await login(admin, ADMIN);
+  await admin.goto("/admin/emails");
+  const row = admin.getByRole("row", { name: /Reset your PrintForge password/ }).first();
+  await expect(row).toContainText("Logged, not sent");
+  await row.getByRole("button", { name: "Preview" }).click();
+  const link = (await admin.frameLocator("iframe").getByRole("link").getAttribute("href"))!;
+  await page.goto(link);
+  await page.getByLabel("New password", { exact: true }).fill("second-password-2");
+  await page.getByLabel("Repeat new password").fill("second-password-2");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByRole("heading", { name: "Password changed" })).toBeVisible();
+  await login(page, { email: "reset@example.test", password: "second-password-2" });
+  expect(
+    (
+      await page.request.post("/api/auth/reset", {
+        data: { password: "third-password-3", token: new URL(link).searchParams.get("token") },
+      })
+    ).status(),
+  ).toBe(400);
+});
+test("an administrator can change a price, add a product and suspend a customer", async ({
+  page,
+  browser,
+}) => {
+  await login(page, ADMIN);
+  await page.goto("/admin/pricing");
+  await page.getByLabel("Product", { exact: true }).selectOption({ label: "Laser-Cut Tags" });
+  await page.getByLabel("Setup per order").fill("50");
+  await page.getByRole("button", { name: "Save pricing" }).click();
+  await expect(page.getByText(/Pricing saved/)).toBeVisible();
+  await page.goto("/product/laser-cut-tags");
+  await expect(page.getByRole("region", { name: "Price" })).toContainText("£50.00");
+  await page.goto("/admin/products/new");
+  await page.getByLabel("Name", { exact: true }).fill("Beer Mats");
+  await page.getByLabel("Status").selectOption("active");
+  await page.getByLabel("Recycled card", { exact: true }).check();
+  await page.getByLabel("Recycled card price per square metre").fill("12");
+  await page.getByLabel(/Base price per piece/).fill("0.1");
+  const png = Buffer.from(
+    await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 800;
+      c.height = 600;
+      const x = c.getContext("2d")!;
+      x.fillStyle = "#c58a50";
+      x.fillRect(0, 0, 800, 600);
+      return c.toDataURL("image/png").split(",")[1];
+    }),
+    "base64",
+  );
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "mats.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByAltText("Current picture")).toBeVisible();
+  await page.getByRole("button", { name: "Create product" }).click();
+  await page.waitForURL(/\/admin\/products\/[0-9a-f-]{36}/);
+  await page.goto("/product/beer-mats");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Beer Mats");
+  await expect
+    .poll(() => page.getByAltText("Beer Mats").evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(300);
+  await page.request.post("/api/auth/register", {
+    data: { full_name: "Bad Actor", email: "bad@example.test", password: "first-password-1" },
+  });
+  const bad = await browser.newContext();
+  const b = await bad.newPage();
+  await login(b, { email: "bad@example.test", password: "first-password-1" });
+  await login(page, ADMIN);
+  await page.goto("/admin/customers?q=bad%40example");
+  await page.getByRole("link", { name: "Bad Actor" }).click();
+  await page.getByRole("button", { name: "Suspend account" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Suspend account" }).click();
+  await expect(page.getByText("Account suspended")).toBeVisible();
+  await b.goto("/account");
+  expect(b.url()).toContain("/login");
+  expect(
+    (
+      await b.request.post("/api/auth/login", {
+        data: { email: "bad@example.test", password: "first-password-1" },
+      })
+    ).status(),
+  ).toBe(403);
+});

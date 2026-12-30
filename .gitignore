@@ -1,0 +1,25 @@
+# dependencies and builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: only .env.example belongs in git
+.env*
+!.env.example
+
+# local database, uploads and generated files
+.data/
+
+# tooling
+.vercel
+supabase/.temp/
+supabase/.branches/
+test-results/
+playwright-report/
+npm-debug.log*
+.DS_Store
+
+# the assignment brief is not ours to republish
+/*.pdf

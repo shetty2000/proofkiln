@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #101820;
+  --color-ink-2: #18222c;
+  --color-ink-3: #26323d;
+  --color-pine: #244a40;
+  --color-copper: #c58a50;
+  --color-copper-lift: #d79c62;
+  --color-warm: #f3f0e9;
+  --color-warm-2: #e6e1d5;
+  --color-white: #ffffff;
+  --color-mute: #8b9299; /* on ink only */
+  --color-mute-ink: #56606a; /* the same role on light surfaces, dark enough to read */
+  --color-line: #d8d2c4;
+  --color-bad: #a3301f;
+  --color-bad-soft: #f7e4df;
+  --font-head: var(--font-jost), "Century Gothic", sans-serif;
+  --font-body: var(--font-plex), system-ui, sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --shadow-lift: 0 1px 2px rgb(16 24 32 / 0.06), 0 12px 32px -12px rgb(16 24 32 / 0.22);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Everything is sized in rem, so the interface grows a little on very wide screens. */
+    font-size: clamp(100%, calc(80% + 0.2vw), 112.5%);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-warm font-body text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-head font-semibold;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-copper);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-copper);
+    color: var(--color-ink);
+  }
+  button,
+  [role="button"],
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  .grid > *,
+  .flex > * {
+    min-width: 0;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[100rem] px-5 sm:px-8 lg:px-12;
+  }
+  /* A box that always contains its picture, whatever the picture's shape. */
+  .thumb {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+  }
+  .select {
+    appearance: none;
+    padding-right: 2.25rem;
+    background: var(--color-white)
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23101820' stroke-width='1.6'><path d='M1 1.5l5 5 5-5'/></svg>")
+      right 0.85rem center no-repeat;
+  }
+  /* On phones and tablets each table row becomes its own block, with the column title beside every value. */
+  @media (max-width: 1023px) {
+    .stack thead {
+      display: none;
+    }
+    .stack,
+    .stack tbody {
+      display: block;
+    }
+    .stack tr {
+      display: grid;
+      gap: 0.5rem;
+      padding: 1.1rem 1.25rem;
+    }
+    .stack td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      max-width: none !important;
+      padding: 0 !important;
+      text-align: right;
+    }
+    .stack td::before {
+      flex-shrink: 0;
+      color: var(--color-mute-ink);
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    .stack td:first-child {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+    .stack td:nth-child(2)::before {
+      content: var(--h2);
+    }
+    .stack td:nth-child(3)::before {
+      content: var(--h3);
+    }
+    .stack td:nth-child(4)::before {
+      content: var(--h4);
+    }
+    .stack td:nth-child(5)::before {
+      content: var(--h5);
+    }
+    .stack td:nth-child(6)::before {
+      content: var(--h6);
+    }
+    .stack td:nth-child(7)::before {
+      content: var(--h7);
+    }
+    .stack td:nth-child(8)::before {
+      content: var(--h8);
+    }
+    .stack td:nth-child(9)::before {
+      content: var(--h9);
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .stack tr {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 3rem;
+    }
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* The price gives a small nudge whenever it changes. */
+  .price-tick {
+    animation: tick 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  /* Crop marks that close in on a picture when its card is hovered or focused. */
+  .marks {
+    position: relative;
+  }
+  .marks::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(1.06);
+    transition:
+      opacity 0.2s,
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    --m: linear-gradient(#f3f0e9, #f3f0e9);
+    background:
+      var(--m) 0 0 / 18px 2px,
+      var(--m) 0 0 / 2px 18px,
+      var(--m) 100% 0 / 18px 2px,
+      var(--m) 100% 0 / 2px 18px,
+      var(--m) 0 100% / 18px 2px,
+      var(--m) 0 100% / 2px 18px,
+      var(--m) 100% 100% / 18px 2px,
+      var(--m) 100% 100% / 2px 18px;
+    background-repeat: no-repeat;
+  }
+  .group:hover .marks::after,
+  .group:focus-visible .marks::after {
+    opacity: 1;
+    transform: none;
+  }
+  .link {
+    @apply underline decoration-copper decoration-2 underline-offset-4 hover:decoration-ink;
+  }
+
+  /* Crop marks: the one ornament, taken from the edge of a print sheet. */
+  .crop {
+    position: relative;
+  }
+  .crop::before,
+  .crop::after {
+    content: "";
+    position: absolute;
+    inset: -14px;
+    pointer-events: none;
+    --c: var(--crop, var(--color-copper));
+    --l: 10px;
+    background:
+      linear-gradient(var(--c), var(--c)) 14px 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) calc(100% - 14px) 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 14px 100% / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) calc(100% - 14px) 100% / 1px var(--l);
+    background-repeat: no-repeat;
+  }
+  .crop::after {
+    background:
+      linear-gradient(var(--c), var(--c)) 0 14px / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% 14px / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 0 calc(100% - 14px) / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% calc(100% - 14px) / var(--l) 1px;
+    background-repeat: no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+}
