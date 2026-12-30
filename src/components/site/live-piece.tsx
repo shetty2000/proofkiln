@@ -142,7 +142,7 @@ export function LivePiece({ items }: { items: LivePieceItem[] }) {
           </p>
         </div>
       </div>
-      <div className="grid place-items-center bg-warm-2 p-6 max-lg:order-first sm:p-12 lg:p-14">
+      <div className="grid place-items-center bg-mist p-6 max-lg:order-first sm:p-12 lg:p-14">
         <div className="thumb h-[clamp(14rem,30vw,32rem)] w-full">
           {/* key restarts the short entrance animation when the product changes */}
           <img

@@ -1,9 +1,10 @@
+import { BRAND } from "@/lib/brand";
 import type { Metadata } from "next";
 import { NavShell } from "@/components/nav-shell";
 import { requirePageAdmin } from "@/server/auth";
 import { overview } from "@/server/services/reports";
 export const metadata: Metadata = {
-  title: { default: "Production console", template: "%s | PrintForge console" },
+  title: { default: "Production console", template: `%s | ${BRAND} console` },
   robots: { index: false },
 };
 /** Frame for the production console: administrators only, with side navigation. */

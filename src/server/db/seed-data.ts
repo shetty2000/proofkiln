@@ -2,6 +2,9 @@
  * Starter catalogue loaded into an empty database: divisions, materials, products, prices and
  * templates. Everything here can be edited afterwards in the admin console.
  */
+import { BRAND } from "@/lib/brand";
+
+/** Brand dark. */
 const INK = "#101820";
 /** Brand colours used by the templates. */
 const GREEN = "#244A40";
@@ -14,7 +17,7 @@ const WHITE = "#FFFFFF";
 
 /** Starting settings: key, value, description, and whether the browser may see it. */
 export const settings = [
-  ["business_name", "PrintForge", "Name on invoices and emails", true],
+  ["business_name", BRAND, "Name on invoices and emails", true],
   ["currency", "GBP", "ISO currency code for new orders", true],
   ["locale", "en-GB", "Number and currency formatting", true],
   ["tax_label", "VAT", "Name of the sales tax", true],

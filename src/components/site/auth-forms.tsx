@@ -73,7 +73,7 @@ export function LoginForm({
               variant="outline"
               size="sm"
               disabled={f.busy}
-              onClick={() => f.run(() => go("customer@printforge.test", "PrintForge-demo-1"))}
+              onClick={() => f.run(() => go("customer@proofkiln.test", "Proofkiln-demo-1"))}
             >
               Log in as customer
             </Button>
@@ -81,7 +81,7 @@ export function LoginForm({
               variant="outline"
               size="sm"
               disabled={f.busy}
-              onClick={() => f.run(() => go("admin@printforge.test", "PrintForge-admin-1"))}
+              onClick={() => f.run(() => go("admin@proofkiln.test", "Proofkiln-admin-1"))}
             >
               Log in as admin
             </Button>

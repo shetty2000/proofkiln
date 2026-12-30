@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
@@ -23,7 +24,7 @@ const plex = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "PrintForge: Design. Print. Deliver.", template: "%s | PrintForge" },
+  title: { default: `${BRAND}: Design. Print. Deliver.`, template: `%s | ${BRAND}` },
   description:
     "Configure, design and order labels, race numbers, MTB boards, stamps, trophies and laser-cut work, with an instant price and a proof before anything is printed.",
 };

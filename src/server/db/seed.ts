@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Driver, Query } from "./driver";
 import { categories, houseTiers, materials, products, settings } from "./seed-data";
 
@@ -135,17 +136,17 @@ async function insertProduct(
 /** Fixed logins. LOCAL MODE ONLY: scripts/seed.ts generates random ones for Supabase. */
 export const LOCAL_DEMO_USERS = [
   {
-    email: "customer@printforge.test",
-    password: "PrintForge-demo-1",
+    email: "customer@proofkiln.test",
+    password: "Proofkiln-demo-1",
     full_name: "Casey Morgan",
     company: "Ridgeline Events",
     role: "customer",
   },
   {
-    email: "admin@printforge.test",
-    password: "PrintForge-admin-1",
+    email: "admin@proofkiln.test",
+    password: "Proofkiln-admin-1",
     full_name: "Alex Reid",
-    company: "PrintForge",
+    company: BRAND,
     role: "admin",
   },
 ];

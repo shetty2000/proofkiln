@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 const port = process.argv[2] ?? "3210";
-const dir = mkdtempSync(path.join(tmpdir(), "printforge-e2e-"));
+const dir = mkdtempSync(path.join(tmpdir(), "proofkiln-e2e-"));
 if (!existsSync(".next/BUILD_ID")) {
   console.error("Run `npm run build` first");
   process.exit(1);
@@ -12,7 +12,7 @@ if (!existsSync(".next/BUILD_ID")) {
 // Empty strings, not missing keys: this also overrides anything in .env.local.
 const env = {
   ...process.env,
-  PRINTFORGE_DATA_DIR: dir,
+  DATA_DIR: dir,
   NEXT_PUBLIC_SITE_URL: `http://localhost:${port}`,
   NEXT_PUBLIC_SUPABASE_URL: "",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",

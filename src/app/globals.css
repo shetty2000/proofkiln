@@ -9,6 +9,9 @@
   --color-copper-lift: #d79c62;
   --color-warm: #f3f0e9;
   --color-warm-2: #e6e1d5;
+  --color-sand: #efe5d6; /* warm white with a touch of copper */
+  --color-sage: #e3e9e1; /* warm white with a touch of green */
+  --color-mist: #e5e9ea; /* warm white with a touch of ink */
   --color-white: #ffffff;
   --color-mute: #8b9299; /* on ink only */
   --color-mute-ink: #56606a; /* the same role on light surfaces, dark enough to read */

@@ -1,8 +1,8 @@
 # Test report
 
-Generated 2026-12-30 13:54 UTC by `npm run test:report` from the latest runs.
+Generated 2026-12-30 15:56 UTC by `npm run test:report` from the latest runs.
 
-**87 of 87 automated tests passed** (67 unit, component and integration; 20 in a real browser against a production build).
+**91 of 91 automated tests passed** (67 unit, component and integration; 24 in a real browser against a production build).
 
 ## The 30 mandatory cases
 
@@ -124,6 +124,10 @@ Generated 2026-12-30 13:54 UTC by `npm run test:report` from the latest runs.
 - Pass: browser (desktop) > an administrator can change a price, add a product and suspend a customer
 - Pass: browser (desktop) > the homepage piece redraws as you type and carries the wording into the studio
 - Pass: browser (desktop) > every division and product picture on the homepage loads
+- Pass: browser (desktop) > the main button on a product without artwork opens the studio
+- Pass: browser (desktop) > the product picture follows size, orientation, material and shape
+- Pass: browser (desktop) > the homepage makes one product after another and can be controlled
+- Pass: browser (desktop) > the menu follows the homepage section being read
 - Pass: browser (desktop) > a visitor configures a product and sees the price change
 - Pass: browser (desktop) > designs in the studio before signing up, and keeps the design through registration
 - Pass: browser (desktop) > the canvas edits, undoes, and will not let artwork leave the print area

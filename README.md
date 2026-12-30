@@ -1,4 +1,4 @@
-# PrintForge
+# Proofkiln
 
 **Design. Print. Deliver.** A web-to-print and production management platform for a print house with six divisions: labels and stickers, race and event numbers, MTB boards, stamps, trophies, and laser-cut work.
 

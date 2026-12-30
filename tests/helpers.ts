@@ -17,7 +17,7 @@ import { saveDesign } from "@/server/services/designs";
 import { createUpload, finalizeUpload, receiveContent, type Purpose } from "@/server/services/uploads";
 import { createUser } from "@/server/auth/local";
 
-process.env.PRINTFORGE_DATA_DIR = mkdtempSync(path.join(tmpdir(), "printforge-test-"));
+process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), "proofkiln-test-"));
 
 /** PGlite by default. TEST_DATABASE_URL runs the same suite on a real, empty Postgres server. */
 export async function freshDb(): Promise<Driver> {
@@ -41,8 +41,8 @@ export async function userByEmail(email: string): Promise<SessionUser> {
   );
   return u;
 }
-export const admin = () => userByEmail("admin@printforge.test");
-export const customer = () => userByEmail("customer@printforge.test");
+export const admin = () => userByEmail("admin@proofkiln.test");
+export const customer = () => userByEmail("customer@proofkiln.test");
 export async function newCustomer(email: string) {
   await createUser(email, "a-long-password-1", { full_name: email.split("@")[0], company: "" });
   return userByEmail(email);

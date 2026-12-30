@@ -1,3 +1,4 @@
+import { BRAND_SLUG } from "@/lib/brand";
 import { readRange } from "@/lib/range";
 import { fileResponse, route } from "@/server/http/route";
 import { exportOrders } from "@/server/services/reports";
@@ -8,6 +9,6 @@ export const GET = route({ access: "admin" }, async ({ user, query }) => {
   return fileResponse(
     Buffer.from(await exportOrders(user, r, f)),
     "text/csv; charset=utf-8",
-    `printforge-${f}-${r.from}-to-${r.to}.csv`,
+    `${BRAND_SLUG}-${f}-${r.from}-to-${r.to}.csv`,
   );
 });

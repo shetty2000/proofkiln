@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Banner } from "@/components/site/banner";
@@ -9,7 +10,7 @@ export default function Page() {
     <>
       <Banner
         title="Print, without the back and forth"
-        intro="PrintForge brings six kinds of print work into one platform. You set the size, make the artwork, approve the proof and follow the job, all against the same record the workshop uses."
+        intro={`${BRAND} brings six kinds of print work into one platform. You set the size, make the artwork, approve the proof and follow the job, all against the same record the workshop uses.`}
         image="/images/stamps.webp"
         alt="Two turned wooden stamps beside a green impression"
       />

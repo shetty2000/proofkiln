@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "@/lib/brand";
 import { asService } from "../db";
 import { env } from "../env";
 
@@ -18,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Builds the HTML of an email. */
 export function renderEmail(m: Email): string {
-  return `<!doctype html><html><body style="margin:0;background:#F3F0E9;font-family:Arial,sans-serif;color:#101820"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="560" style="max-width:560px;width:100%;background:#fff;border-top:4px solid #C58A50"><tr><td style="padding:32px"><p style="margin:0 0 24px;font-size:18px;font-weight:bold">PrintForge</p><h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${esc(m.subject)}</h1><p style="margin:0 0 8px;font-size:16px;line-height:1.6">Hello ${esc(m.name || "there")},</p><p style="margin:0 0 28px;font-size:16px;line-height:1.6">${esc(m.body).replace(/\n/g, "<br>")}</p><a href="${esc(m.url)}" style="display:inline-block;background:#C58A50;color:#101820;text-decoration:none;font-weight:bold;padding:14px 22px">${esc(m.cta)}</a></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html><body style="margin:0;background:#F3F0E9;font-family:Arial,sans-serif;color:#101820"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="560" style="max-width:560px;width:100%;background:#fff;border-top:4px solid #C58A50"><tr><td style="padding:32px"><p style="margin:0 0 24px;font-size:18px;font-weight:bold">${BRAND}</p><h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${esc(m.subject)}</h1><p style="margin:0 0 8px;font-size:16px;line-height:1.6">Hello ${esc(m.name || "there")},</p><p style="margin:0 0 28px;font-size:16px;line-height:1.6">${esc(m.body).replace(/\n/g, "<br>")}</p><a href="${esc(m.url)}" style="display:inline-block;background:#C58A50;color:#101820;text-decoration:none;font-weight:bold;padding:14px 22px">${esc(m.cta)}</a></td></tr></table></td></tr></table></body></html>`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import "server-only";
 /** Print-file engine: turns a design version into PDF and PNG. Everything here runs on the server. */
 import { createHash } from "node:crypto";
@@ -254,8 +255,8 @@ export async function renderPdf(
 ): Promise<{ data: Uint8Array; info: PdfInfo }> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(meta.title);
-  pdf.setProducer("PrintForge print engine");
-  pdf.setCreator("PrintForge");
+  pdf.setProducer(`${BRAND} print engine`);
+  pdf.setCreator(BRAND);
   const m = spec.crop_marks ? MARGIN : 0;
   const off = m + spec.bleed;
   const PW = spec.width + 2 * off;

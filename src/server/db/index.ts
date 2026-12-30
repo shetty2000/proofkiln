@@ -8,7 +8,7 @@ import { migrate } from "./migrate";
 const g = globalThis as unknown as { __pfdb?: Promise<Driver> };
 
 /** Folder for the local database and files. */
-export const dataDir = () => path.resolve(/* turbopackIgnore: true */ env().PRINTFORGE_DATA_DIR ?? ".data");
+export const dataDir = () => path.resolve(/* turbopackIgnore: true */ env().DATA_DIR ?? ".data");
 
 /** Connects to the right database; local mode also prepares it. */
 async function open(): Promise<Driver> {

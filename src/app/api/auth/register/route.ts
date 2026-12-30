@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { z } from "zod";
 import { register } from "@/server/auth";
 import { route } from "@/server/http/route";
@@ -17,7 +18,7 @@ export const POST = route(
     const r = await register(body);
     await notify(r.userId, {
       event: "registration",
-      title: "Welcome to PrintForge",
+      title: `Welcome to ${BRAND}`,
       body: "Your account is ready. Pick a product, set the size, and design it in your browser.",
       link: "/products",
       cta: "Explore products",

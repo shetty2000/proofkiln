@@ -5,15 +5,21 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, message, type UploadedFile } from "@/lib/api";
-import { configToQuery, validateConfig } from "@/lib/config-rules";
+import { configToQuery, describeConfig, validateConfig } from "@/lib/config-rules";
 import { calculatePrice } from "@/lib/pricing";
+import type { Template } from "@/lib/artwork/types";
 import type { Product, ProductConfig, PublicSettings } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { Button, buttonStyles } from "../ui/button";
 import { Notice } from "../ui/display";
 import { Modal } from "../ui/overlay";
 import { ConfigFields } from "./config-fields";
+import { LiveProduct } from "./live-product";
 import { PriceBar, PricePanel } from "./price-panel";
 import { UploadBox } from "./upload-artwork";
+
+/** Choices that need no label in the line under the picture. */
+const PLAIN = ["Size", "Material", "Orientation"];
 
 /** The design attached to this configuration. */
 export interface AttachedDesign {
@@ -33,19 +39,40 @@ interface Props {
   design: AttachedDesign | null;
   csv: { id: string; file: string; rows: number } | null;
   image: React.ReactNode;
+  /** artwork used in the live preview until the customer adds their own */
+  template: Template | null;
 }
 
 /** Product page controls: options, artwork, price and basket. */
-export function Configurator({ product: p, settings, signedIn, initial, design, csv, image }: Props) {
+export function Configurator({
+  product: p,
+  settings,
+  signedIn,
+  initial,
+  design,
+  csv,
+  image,
+  template,
+}: Props) {
   const router = useRouter();
   /** The configuration being edited. */
   const [c, setC] = useState<ProductConfig>(csv ? { ...initial, quantity: csv.rows } : initial);
+  /** The last valid size, so the preview does not jump while a number is half typed. */
+  const [drawn, setDrawn] = useState<ProductConfig>(c);
+  /** Which picture is shown: the live piece or the product photo. */
+  const [view, setView] = useState<"live" | "photo">(design || !image ? "live" : "photo");
   /** Which save button is working, or null. */
   const [busy, setBusy] = useState<"basket" | "save" | null>(null);
   /** Whether the upload dialog is open. */
   const [uploading, setUploading] = useState(false);
   const errors = validateConfig(p, c);
   const ok = !Object.keys(errors).length;
+  if (drawn !== c && !errors.width && !errors.height) setDrawn(c);
+  /** Applies a change and brings the live piece forward, so the effect is seen at once. */
+  function change(next: ProductConfig) {
+    setC(next);
+    if (next.quantity === c.quantity) setView("live");
+  }
   const q = configToQuery(c);
   const here = `/product/${p.slug}?${q}${design ? `&design=${design.id}` : ""}${csv ? `&csv=${csv.id}` : ""}`;
   const mismatch = design && (design.width !== c.width || design.height !== c.height);
@@ -85,22 +112,53 @@ export function Configurator({ product: p, settings, signedIn, initial, design, 
     toast.success("Artwork attached");
     router.replace(`/product/${p.slug}?${q}&design=${d.id}`, { scroll: false });
   }
+  /** Draws the piece, large for the page or small for the price bar. */
+  const live = (compact: boolean) => (
+    <LiveProduct
+      product={p}
+      config={design && mismatch ? { ...drawn, width: design.width, height: design.height } : drawn}
+      template={template}
+      design={design}
+      compact={compact}
+      className={compact ? "h-full" : undefined}
+    />
+  );
   return (
     <div className="mt-6 grid items-start gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
       <div className="lg:sticky lg:top-24">
-        {design ? (
-          <figure className="crop mx-3.5 mt-3.5">
-            <div className="thumb aspect-4/3 bg-warm-2 p-6">
-              <img
-                src={`/api/designs/versions/${design.versionId}/preview`}
-                alt={`Your artwork: ${design.name}`}
-                className="max-h-full max-w-full drop-shadow-lg"
-              />
+        <div className="relative overflow-hidden rounded-md">
+          {view === "live" || !image ? live(false) : image}
+          {image && (
+            <div
+              role="group"
+              aria-label="Picture"
+              className="absolute left-3 top-3 flex rounded-sm bg-white p-1"
+            >
+              {(["live", "photo"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    "rounded-sm px-3 py-1.5 text-sm font-medium transition-colors",
+                    view === v ? "bg-ink text-warm" : "text-mute-ink hover:text-ink",
+                  )}
+                >
+                  {v === "live" ? "Your piece" : "Photo"}
+                </button>
+              ))}
             </div>
-          </figure>
-        ) : (
-          image
-        )}
+          )}
+        </div>
+        <p className="num mt-3 text-sm text-mute-ink" aria-live="polite">
+          {view === "live"
+            ? describeConfig(p, drawn)
+                .filter((r) => r.label !== "Quantity")
+                .map((r) => (PLAIN.includes(r.label) ? r.value : `${r.label}: ${r.value}`))
+                .join(", ")
+            : "Change any option to see your piece."}
+        </p>
         <h1 className="mt-7 text-4xl">{p.name}</h1>
         <p className="mt-3 max-w-xl text-mute-ink">{p.description}</p>
         <dl className="num mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-5 text-[0.9375rem] sm:grid-cols-4">
@@ -121,7 +179,7 @@ export function Configurator({ product: p, settings, signedIn, initial, design, 
         <ConfigFields
           product={p}
           value={c}
-          onChange={setC}
+          onChange={change}
           errors={errors}
           lockQuantity={csv ? `One for each valid row in ${csv.file}` : undefined}
         />
@@ -209,15 +267,37 @@ export function Configurator({ product: p, settings, signedIn, initial, design, 
           )}
         </section>
         <PricePanel price={ok ? calculatePrice(p, c, settings) : null} settings={settings}>
-          <Button
-            size="lg"
-            busy={busy === "basket"}
-            disabled={!ok || !design || !!mismatch || !!busy}
-            onClick={() => save(true)}
-          >
-            Add to basket
-          </Button>
-          {!design && <p className="text-center text-sm text-mute">Add artwork to continue to checkout</p>}
+          {design ? (
+            <>
+              <Button
+                size="lg"
+                busy={busy === "basket"}
+                disabled={!ok || !!mismatch || !!busy}
+                onClick={() => save(true)}
+              >
+                Add to basket
+              </Button>
+              {mismatch && (
+                <p className="text-center text-sm text-mute">Fit your artwork to the new size first</p>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Nothing can be printed without artwork, so the main button leads to that step. */}
+              {ok ? (
+                <Link href={`/studio?product=${p.slug}&${q}`} className={buttonStyles({ size: "lg" })}>
+                  Design and order
+                </Link>
+              ) : (
+                <Button size="lg" disabled>
+                  Design and order
+                </Button>
+              )}
+              <p className="text-center text-sm text-mute">
+                Add your artwork, then your basket and checkout. Already have a file? Use Upload artwork.
+              </p>
+            </>
+          )}
           <Button
             variant="inverse"
             busy={busy === "save"}
@@ -228,7 +308,12 @@ export function Configurator({ product: p, settings, signedIn, initial, design, 
           </Button>
         </PricePanel>
       </div>
-      <PriceBar price={ok ? calculatePrice(p, c, settings) : null} settings={settings} watch="price" />
+      <PriceBar
+        price={ok ? calculatePrice(p, c, settings) : null}
+        settings={settings}
+        watch="price"
+        picture={live(true)}
+      />
       <Modal
         open={uploading}
         onOpenChange={setUploading}

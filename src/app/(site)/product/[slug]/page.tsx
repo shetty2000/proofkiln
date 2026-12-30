@@ -7,7 +7,7 @@ import { fromPrice } from "@/lib/from-price";
 import { configFromQuery } from "@/lib/config-rules";
 import { currentUser } from "@/server/auth";
 import { one, orNotFound, type Search } from "@/server/page";
-import { getProductBySlug, listProducts, publicSettings } from "@/server/services/catalogue";
+import { getProductBySlug, listProducts, listTemplates, publicSettings } from "@/server/services/catalogue";
 import { getImport } from "@/server/services/csv";
 import { getDesign } from "@/server/services/designs";
 /** Route and query parameters of this page. */
@@ -27,6 +27,7 @@ export default async function Page({ params, searchParams }: P) {
   ]);
   const design = user && one(q.design) ? await getDesign(user, one(q.design)!).catch(() => null) : null;
   const csv = user && one(q.csv) ? await getImport(user, one(q.csv)!).catch(() => null) : null;
+  const [template = null] = await listTemplates(p.id);
   const usable = design && design.product_id === p.id ? design : null;
   // Other products to browse, those from the same division first.
   const related = (await listProducts())
@@ -42,6 +43,7 @@ export default async function Page({ params, searchParams }: P) {
         key={`${usable?.version_id}-${csv?.id}`}
         product={p}
         settings={s}
+        template={template}
         signedIn={!!user}
         initial={configFromQuery(p, q)}
         design={

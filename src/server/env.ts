@@ -17,7 +17,7 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["log", "resend"]).catch("log"),
   RESEND_API_KEY: opt,
   EMAIL_FROM: opt,
-  PRINTFORGE_DATA_DIR: opt,
+  DATA_DIR: opt,
   VERCEL: opt,
   VERCEL_PROJECT_PRODUCTION_URL: opt,
 });

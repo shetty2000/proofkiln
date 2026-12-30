@@ -1,4 +1,4 @@
--- PrintForge core schema.
+-- Proofkiln core schema.
 -- Money: integer minor units (pence/cents/paise). Rates: basis points (2000 = 20%).
 -- Lengths: millimetres. Type sizes: points.
 

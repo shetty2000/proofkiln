@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import "server-only";
 import { z } from "zod";
 import { elementSchema, type Template } from "@/lib/artwork/types";
@@ -108,7 +109,7 @@ export async function allSettings(): Promise<Record<string, unknown>> {
 export async function publicSettings(): Promise<PublicSettings> {
   const s = await allSettings();
   return {
-    business_name: String(s.business_name ?? "PrintForge"),
+    business_name: String(s.business_name ?? BRAND),
     currency: String(s.currency ?? "GBP"),
     locale: String(s.locale ?? "en-GB"),
     tax_label: String(s.tax_label ?? "Tax"),

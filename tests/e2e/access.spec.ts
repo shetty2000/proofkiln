@@ -96,7 +96,7 @@ test("a forgotten password can be reset once", async ({ page, browser }) => {
   const admin = await (await browser.newContext()).newPage();
   await login(admin, ADMIN);
   await admin.goto("/admin/emails");
-  const row = admin.getByRole("row", { name: /Reset your PrintForge password/ }).first();
+  const row = admin.getByRole("row", { name: /Reset your Proofkiln password/ }).first();
   await expect(row).toContainText("Logged, not sent");
   await row.getByRole("button", { name: "Preview" }).click();
   const link = (await admin.frameLocator("iframe").getByRole("link").getAttribute("href"))!;

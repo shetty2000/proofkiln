@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_SLUG } from "@/lib/brand";
 import {
   AlignCenter,
   AlignLeft,
@@ -76,7 +77,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 /** Colours offered as quick choices. */
 const SWATCHES = ["#101820", "#244A40", "#C58A50", "#F3F0E9", "#FFFFFF", "#A3301F", "#2A190C", "#1F4E79"];
 /** Browser storage key for a visitor's unsaved design. */
-const DRAFT = "printforge.studio.draft";
+const DRAFT = `${BRAND_SLUG}.studio.draft`;
 
 /** Puts wording from the homepage into the matching placeholders. */
 const withPrefill = (doc: ArtworkDoc, prefill: Record<string, string>): ArtworkDoc => ({

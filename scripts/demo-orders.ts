@@ -8,7 +8,7 @@ loadEnv();
 /** Places each order and takes it to its stage. */
 async function main() {
   const { env } = await import("../src/server/env");
-  const email = arg("customer") ?? (env().mode === "local" ? "customer@printforge.test" : undefined);
+  const email = arg("customer") ?? (env().mode === "local" ? "customer@proofkiln.test" : undefined);
   if (!email)
     throw new Error(
       "With Supabase, name the customer: npm run demo:orders -- --customer someone@example.com",

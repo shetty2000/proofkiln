@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { z } from "zod";
 import { requestReset } from "@/server/auth";
 import { route } from "@/server/http/route";
@@ -14,7 +15,7 @@ export const POST = route(
     if (r)
       await notify(r.userId, {
         event: "password_reset",
-        title: "Reset your PrintForge password",
+        title: `Reset your ${BRAND} password`,
         body: "Use the button below to choose a new password. The link works once and expires in an hour. If you did not ask for this, ignore this email.",
         link: r.link,
         emailOnly: true,

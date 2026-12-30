@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import "server-only";
 import { asService, asUser } from "../db";
 import { siteUrl } from "../env";
@@ -56,7 +57,7 @@ export async function notify(userId: string, m: Message) {
       name: u.full_name,
       body: m.body,
       url: m.link.startsWith("http") ? m.link : siteUrl() + m.link,
-      cta: m.cta ?? "Open PrintForge",
+      cta: m.cta ?? `Open ${BRAND}`,
     });
   } catch (e) {
     console.error(`[notify] ${m.event}`, e);

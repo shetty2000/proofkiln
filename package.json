@@ -1,5 +1,5 @@
 {
-  "name": "printforge",
+  "name": "proofkiln",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -67,5 +67,5 @@
   "engines": {
     "node": ">=22"
   },
-  "description": "PrintForge: smart web-to-print and production management platform"
+  "description": "Proofkiln: smart web-to-print and production management platform"
 }

@@ -22,18 +22,24 @@ test("finished PDF and AI artwork is opened, checked and previewed; unreadable f
   for (const name of ["label.pdf", "label.ai"]) {
     await attach(name, good);
     await page.waitForURL(/design=/);
-    const img = page.getByAltText("Your artwork: label");
-    await expect(img).toBeVisible();
-    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(500);
-    // the dark green page really was drawn: sample a pixel near the edge
-    const px = await img.evaluate((i: HTMLImageElement) => {
-      const c = document.createElement("canvas");
-      c.width = i.naturalWidth;
-      c.height = i.naturalHeight;
-      const x = c.getContext("2d")!;
-      x.drawImage(i, 0, 0);
-      return [...x.getImageData(c.width / 2, 20, 1, 1).data];
-    });
+    const piece = page.getByRole("img", { name: /^Your artwork: label/ }).first();
+    await expect(piece).toBeVisible();
+    // the dark green page really was drawn: read a pixel near the top edge
+    const px = await piece
+      .locator("image")
+      .first()
+      .evaluate(async (el) => {
+        const i = new Image();
+        i.src = el.getAttribute("href")!;
+        await i.decode();
+        const c = document.createElement("canvas");
+        c.width = i.naturalWidth;
+        c.height = i.naturalHeight;
+        const x = c.getContext("2d")!;
+        x.drawImage(i, 0, 0);
+        return [...x.getImageData(c.width / 2, 20, 1, 1).data, i.naturalWidth];
+      });
+    expect(px[4]).toBeGreaterThan(500);
     expect(Math.abs(px[0] - 36) + Math.abs(px[1] - 74) + Math.abs(px[2] - 64)).toBeLessThan(12);
   }
   await attach("old.ai", Buffer.from("%!PS-Adobe-3.0\n%%Title: old"));

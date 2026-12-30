@@ -4,8 +4,10 @@ import { Rise } from "@/components/motion";
 import { DivisionTile, ProductCard } from "@/components/shop/cards";
 import { ListToBibs } from "@/components/site/list-to-bibs";
 import { LivePiece } from "@/components/site/live-piece";
+import { Maker, type MakerItem } from "@/components/site/maker";
 import { FaqList, Steps } from "@/components/site/sections";
 import { buttonStyles } from "@/components/ui/button";
+import { BRAND } from "@/lib/brand";
 import { fromPrice } from "@/lib/from-price";
 import { listCategories, listProducts, publicSettings } from "@/server/services/catalogue";
 import { bibRows, heroPieces } from "@/server/services/showcase";
@@ -38,6 +40,16 @@ const GALLERY = [
   ["laser-cut-tags", "tags", "Five wooden tags with a mountain cut-out", ""],
 ];
 
+/** Pieces made in the opening animation: product, picture, wording, direction and background. */
+const MAKING: Omit<MakerItem, "name" | "price">[] = [
+  { slug: "race-bibs", image: "race", verb: "Printing", from: "top", ground: "#1b2a35" },
+  { slug: "laser-cut-signs", image: "laser", verb: "Cutting", from: "left", ground: "#352a22" },
+  { slug: "custom-labels", image: "labels", verb: "Labelling", from: "bottom", ground: "#204239" },
+  { slug: "engraved-cups", image: "trophies", verb: "Engraving", from: "bottom", ground: "#182129" },
+  { slug: "mtb-handlebar-boards", image: "mtb", verb: "Printing", from: "top", ground: "#2a3d3b" },
+  { slug: "rubber-stamps", image: "stamps", verb: "Stamping", from: "left", ground: "#43301f" },
+];
+
 /** Homepage. */
 export default async function Home() {
   const [divisions, featured, all, settings] = await Promise.all([
@@ -48,6 +60,14 @@ export default async function Home() {
   ]);
   const [pieces, bibs] = await Promise.all([heroPieces(all, settings), bibRows(all)]);
 
+  // Names and prices come from the catalogue; archived products are skipped.
+  const making = MAKING.flatMap((m): MakerItem[] => {
+    const p = all.find((x) => x.slug === m.slug);
+    return p
+      ? [{ ...m, image: `/images/make/${m.image}.webp`, name: p.name, price: fromPrice(p, settings) }]
+      : [];
+  });
+
   // Workshop figures come from the live catalogue, so they stay true when products change.
   const biggest = [...all].sort(
     (a, b) => b.max_width_mm * b.max_height_mm - a.max_width_mm * a.max_height_mm,
@@ -57,43 +77,29 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#1c3a33] text-warm">
-        <div className="wrap relative z-10 xl:flex xl:min-h-[min(calc(100svh-4rem),50vw)] xl:items-center">
-          <div className="max-w-2xl pb-8 pt-10 xl:w-[40%] xl:max-w-none xl:py-20">
-            <Rise>
-              <h1 className="text-[clamp(2.6rem,4.5vw,6rem)] font-medium leading-[0.94] tracking-[-0.04em]">
-                Your Ideas. Precisely Printed.
-              </h1>
-            </Rise>
-            <Rise delay={0.12}>
-              <p className="mt-5 max-w-md text-warm/85 sm:text-lg">
-                From custom labels to precision <span className="whitespace-nowrap">laser-cut</span> products,
-                configure, design and order professional print products through one powerful platform.
-              </p>
-            </Rise>
-            <Rise delay={0.22} className="mt-7 flex flex-wrap gap-3">
-              <Link href="/products" className={buttonStyles({ className: "max-sm:px-4" })}>
-                Explore Products
-              </Link>
-              <Link href="/studio" className={buttonStyles({ variant: "inverse", className: "max-sm:px-4" })}>
-                Start Designing
-              </Link>
-            </Rise>
-          </div>
-        </div>
-        <div className="relative aspect-6/5 sm:aspect-16/9 xl:absolute xl:inset-0 xl:aspect-auto">
-          <Image
-            src="/images/hero.webp"
-            alt="A race bib, number board, copper cup, bottles, a wooden stamp and a timber mountain sign, all printed or cut by the workshop"
-            fill
-            priority
-            sizes="(min-width:640px) 100vw, 200vw"
-            className="object-cover object-right"
-          />
-        </div>
-      </section>
+      <Maker items={making}>
+        <Rise>
+          <h1 className="text-[clamp(2.6rem,4.6vw,5.5rem)] font-medium leading-[0.94] tracking-[-0.04em]">
+            Your Ideas. Precisely Printed.
+          </h1>
+        </Rise>
+        <Rise delay={0.12}>
+          <p className="mt-5 max-w-md text-warm/85 sm:text-lg">
+            From custom labels to precision <span className="whitespace-nowrap">laser-cut</span> products,
+            configure, design and order professional print products through one powerful platform.
+          </p>
+        </Rise>
+        <Rise delay={0.22} className="mt-7 flex flex-wrap gap-3">
+          <Link href="/products" className={buttonStyles({ className: "max-sm:px-4" })}>
+            Explore Products
+          </Link>
+          <Link href="/studio" className={buttonStyles({ variant: "inverse", className: "max-sm:px-4" })}>
+            Start Designing
+          </Link>
+        </Rise>
+      </Maker>
 
-      <section aria-labelledby="divisions">
+      <section data-nav="/products" aria-labelledby="divisions">
         <div className="wrap flex flex-wrap items-end justify-between gap-4 pb-7 pt-14 lg:pt-20">
           <h2 id="divisions" className="text-3xl font-medium sm:text-4xl lg:text-5xl">
             Six divisions under one roof
@@ -109,8 +115,32 @@ export default async function Home() {
         </div>
       </section>
 
+      <section data-nav="/products" className="bg-sand py-14 lg:py-24" aria-labelledby="featured">
+        <div className="wrap">
+          <h2 id="featured" className="text-3xl font-medium sm:text-4xl lg:text-5xl">
+            Popular starting points
+          </h2>
+          <p className="mb-7 mt-2 max-w-xl text-mute-ink">
+            Set your own size, material and quantity. The price updates as you change them.
+          </p>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+            {featured.slice(0, 6).map((p) => (
+              <div key={p.id} className="grid">
+                <ProductCard p={p} from={fromPrice(p, settings)} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {pieces.length > 0 && (
+        <section data-nav="/products">
+          <LivePiece items={pieces} />
+        </section>
+      )}
+
       {bibs.length > 0 && (
-        <section className="bg-white py-14 lg:py-24">
+        <section data-nav="/products" className="bg-sage py-14 lg:py-24">
           <div className="wrap">
             <div className="mb-8 grid gap-3 lg:mb-12 lg:grid-cols-2 lg:gap-16">
               <h2 className="text-3xl font-medium sm:text-4xl lg:text-5xl">One list in. Every number out.</h2>
@@ -127,13 +157,7 @@ export default async function Home() {
         </section>
       )}
 
-      {pieces.length > 0 && (
-        <section>
-          <LivePiece items={pieces} />
-        </section>
-      )}
-
-      <section className="bg-pine py-14 lg:py-24 text-warm">
+      <section data-nav="/how-it-works" className="bg-pine py-14 lg:py-24 text-warm">
         <div className="wrap">
           <h2 className="max-w-2xl text-3xl font-medium sm:text-4xl lg:text-5xl">
             From idea to finished order
@@ -153,23 +177,56 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap py-14 lg:py-24" aria-labelledby="featured">
-        <h2 id="featured" className="text-3xl font-medium sm:text-4xl lg:text-5xl">
-          Popular starting points
-        </h2>
-        <p className="mb-7 mt-2 max-w-xl text-mute-ink">
-          Set your own size, material and quantity. The price updates as you change them.
-        </p>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
-          {featured.slice(0, 6).map((p) => (
-            <div key={p.id} className="grid">
-              <ProductCard p={p} from={fromPrice(p, settings)} />
-            </div>
-          ))}
+      <section data-nav="/gallery" className="bg-mist py-14 lg:py-24" aria-labelledby="gallery">
+        <div className="wrap">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4 ">
+            <h2 id="gallery" className="text-3xl font-medium sm:text-4xl lg:text-5xl">
+              From the gallery
+            </h2>
+            <Link href="/gallery" className="link font-medium">
+              Open the gallery
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:auto-rows-[clamp(13rem,17vw,19rem)] lg:grid-cols-4">
+            {GALLERY.map(([slug, image, alt, size]) => (
+              <Link
+                key={slug}
+                href={`/product/${slug}`}
+                className={`group marks relative block aspect-4/3 overflow-hidden rounded-md lg:aspect-auto ${size}`}
+              >
+                <Image
+                  src={`/images/${image}.webp`}
+                  alt={alt}
+                  fill
+                  sizes="50vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                />
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="bg-warm-2">
+      <section data-nav="/calculator" className="bg-copper py-12 lg:py-16 text-ink">
+        <div className="wrap flex flex-wrap items-center justify-between gap-8">
+          <h2 className="max-w-2xl text-3xl font-medium sm:text-4xl lg:text-5xl">
+            Have something to print? Start with the size.
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/products" className={buttonStyles({ variant: "dark" })}>
+              Choose a product
+            </Link>
+            <Link
+              href="/calculator"
+              className={buttonStyles({ variant: "outline", className: "border-ink/50" })}
+            >
+              Get a price
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section data-nav="/about" className="bg-warm-2">
         <div className="grid lg:grid-cols-2">
           <div className="relative min-h-64">
             <Image
@@ -181,7 +238,7 @@ export default async function Home() {
             />
           </div>
           <div className="px-5 py-12 sm:px-10 lg:px-16 lg:py-20">
-            <h2 className="max-w-lg text-3xl font-medium sm:text-4xl">Why print through PrintForge</h2>
+            <h2 className="max-w-lg text-3xl font-medium sm:text-4xl">Why print through {BRAND}</h2>
             <dl className="mt-9 max-w-xl divide-y divide-line border-y border-line">
               {REASONS.map(([title, text]) => (
                 <div key={title} className="py-4">
@@ -194,36 +251,8 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap py-14 lg:py-24" aria-labelledby="gallery">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 ">
-          <h2 id="gallery" className="text-3xl font-medium sm:text-4xl lg:text-5xl">
-            From the gallery
-          </h2>
-          <Link href="/gallery" className="link font-medium">
-            Open the gallery
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:auto-rows-[clamp(13rem,17vw,19rem)] lg:grid-cols-4">
-          {GALLERY.map(([slug, image, alt, size]) => (
-            <Link
-              key={slug}
-              href={`/product/${slug}`}
-              className={`group marks relative block aspect-4/3 overflow-hidden rounded-md lg:aspect-auto ${size}`}
-            >
-              <Image
-                src={`/images/${image}.webp`}
-                alt={alt}
-                fill
-                sizes="50vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
-
       {biggest && (
-        <section className="relative overflow-hidden bg-ink py-14 text-warm lg:py-20">
+        <section data-nav="/about" className="relative overflow-hidden bg-ink py-14 text-warm lg:py-20">
           <div className="wrap relative">
             <h2 className="text-3xl font-medium sm:text-4xl lg:text-5xl">What the workshop can make</h2>
             <dl className="mt-9 grid grid-cols-2 gap-x-5 gap-y-8 lg:gap-x-10 lg:grid-cols-4">
@@ -248,29 +277,10 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="bg-white py-14 lg:py-24">
+      <section data-nav="/contact" className="bg-warm py-14 lg:py-24">
         <div className="wrap grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-10">
           <h2 className="text-3xl font-medium sm:text-4xl lg:text-5xl">Common questions</h2>
           <FaqList />
-        </div>
-      </section>
-
-      <section className="bg-copper py-12 lg:py-16 text-ink">
-        <div className="wrap flex flex-wrap items-center justify-between gap-8">
-          <h2 className="max-w-2xl text-3xl font-medium sm:text-4xl lg:text-5xl">
-            Have something to print? Start with the size.
-          </h2>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/products" className={buttonStyles({ variant: "dark" })}>
-              Choose a product
-            </Link>
-            <Link
-              href="/calculator"
-              className={buttonStyles({ variant: "outline", className: "border-ink/50" })}
-            >
-              Get a price
-            </Link>
-          </div>
         </div>
       </section>
     </>

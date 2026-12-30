@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "../ui/button";
@@ -19,9 +19,9 @@ export interface HeaderProps {
 }
 /** Main navigation links after "Products". */
 const LINKS = [
-  ["/calculator", "Price calculator"],
-  ["/gallery", "Gallery"],
   ["/how-it-works", "How it works"],
+  ["/gallery", "Gallery"],
+  ["/calculator", "Price calculator"],
   ["/about", "About"],
   ["/contact", "Contact"],
 ] as const;
@@ -47,11 +47,31 @@ export function Header({ divisions, user, basket }: HeaderProps) {
   /** Whether the dialog or menu is open. */
   const [open, setOpen] = useState(false);
   const logout = useLogout();
-  /** Style of a main navigation link; the current page is underlined. */
+  /** On the homepage, the menu entry that matches the section being read. */
+  const [reading, setReading] = useState("");
+  useEffect(() => {
+    if (path !== "/") return;
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-nav]")];
+    /** Finds the last section whose top has passed the upper third of the screen. */
+    const check = () => {
+      const line = innerHeight * 0.35;
+      setReading(parts.findLast((e) => e.getBoundingClientRect().top <= line)?.dataset.nav ?? "");
+    };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    return () => {
+      removeEventListener("scroll", check);
+      removeEventListener("resize", check);
+    };
+  }, [path]);
+  /** Whether a menu entry is lit: its page is open, or its homepage section is on screen. */
+  const lit = (h: string) => (path === "/" ? reading === h : path.startsWith(h));
+  /** Style of a main navigation link; a copper line grows under the lit or pointed-at entry. */
   const link = (h: string) =>
     cn(
-      "rounded-sm py-1 text-[0.9375rem] underline-offset-8 transition-colors hover:text-white",
-      path.startsWith(h) ? "text-white underline decoration-copper decoration-2" : "text-warm/80",
+      "relative py-1.5 text-[0.9375rem] transition-colors duration-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-copper after:transition-transform after:duration-300 hover:text-white hover:after:scale-x-100",
+      lit(h) ? "text-white after:scale-x-100" : "text-warm/80 after:scale-x-0",
     );
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-ink text-warm">
@@ -91,7 +111,7 @@ export function Header({ divisions, user, basket }: HeaderProps) {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
           {LINKS.map(([h, l]) => (
-            <Link key={h} href={h} className={link(h)}>
+            <Link key={h} href={h} data-lit={lit(h)} className={link(h)}>
               {l}
             </Link>
           ))}

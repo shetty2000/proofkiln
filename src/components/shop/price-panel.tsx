@@ -82,10 +82,13 @@ export function PriceBar({
   price,
   settings: s,
   watch,
+  picture,
 }: {
   price: PriceBreakdown | null;
   settings: PublicSettings;
   watch: string;
+  /** small picture of the piece, shown on phones where the main one has scrolled away */
+  picture?: React.ReactNode;
 }) {
   /** Whether the full panel is still below the screen. */
   const [show, setShow] = useState(false);
@@ -104,7 +107,8 @@ export function PriceBar({
   return (
     <div aria-hidden className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-ink text-warm">
       <div className="wrap flex h-16 items-center justify-between gap-4">
-        <p className="num">
+        {picture && <div className="h-12 w-16 shrink-0 lg:hidden">{picture}</div>}
+        <p className="num mr-auto">
           <span className="font-head text-2xl font-semibold">
             {price ? money(price.total_minor, s.currency, s.locale) : "No price yet"}
           </span>

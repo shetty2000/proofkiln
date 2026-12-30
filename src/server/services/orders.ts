@@ -634,7 +634,7 @@ export async function getOrder(u: SessionUser, id: string): Promise<OrderDetail>
     o.items = await q<OrderItemRow>(
       `select i.id, i.line_no, i.product_name, i.product_id, coalesce(pc.name, '') as category_name, c.print_spec->>'file_token' as file_token, i.quantity, i.net_minor, i.tax_minor, i.design_version_id, d.id as design_id, d.name as design_name, i.csv_import_id, ci.file_name as csv_file,
          c.summary, c.print_spec, s.breakdown, p.current_version,
-         coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'version', v.version, 'status', v.status, 'note', v.note, 'created_at', v.created_at, 'submitted_by_name', 'PrintForge studio',
+         coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'version', v.version, 'status', v.status, 'note', v.note, 'created_at', v.created_at, 'submitted_by_name', 'Proofkiln studio',
             'decisions', coalesce((select jsonb_agg(jsonb_build_object('action', a.action, 'comment', a.comment, 'actor_name', a.actor_name, 'created_at', a.created_at) order by a.created_at) from proof_approvals a where a.proof_version_id = v.id), '[]'::jsonb)) order by v.version desc)
            from proof_versions v where v.proof_id = p.id), '[]'::jsonb) as proofs
        from order_items i join order_configurations c on c.order_item_id = i.id join pricing_snapshots s on s.order_item_id = i.id join proofs p on p.order_item_id = i.id
