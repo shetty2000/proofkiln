@@ -1,7 +1,5 @@
 # API
 
-> Setup and hosting steps are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
-
 REST over JSON, grouped by domain under `/api`. Every endpoint checks access on the server.
 
 **Success:** `{ "data": ... }`

@@ -22,7 +22,7 @@ export default async function Page() {
               "Database, login and files",
               sb
                 ? "Supabase"
-                : "Local database on this computer. Follow docs/SETUP_GUIDE.md to connect Supabase",
+                : "Local database on this computer. Follow docs/DEPLOYMENT.md to connect Supabase",
             ],
             [
               "Email",

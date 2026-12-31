@@ -36,7 +36,7 @@ export function Textarea({ className, ...p }: React.ComponentProps<"textarea">) 
 }
 /** Dropdown. */
 export function Select({ className, ...p }: React.ComponentProps<"select">) {
-  return <select className={cn(controlStyles, "select", className)} {...p} />;
+  return <select className={cn(controlStyles, "select truncate pr-9", className)} {...p} />;
 }
 /** Label, hint and error of a form field. */
 interface FieldProps {

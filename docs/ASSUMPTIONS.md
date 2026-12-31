@@ -1,7 +1,5 @@
 # Assumptions
 
-> Setup and hosting steps are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
-
 Where the PRD is silent, this is what was decided and why.
 
 ## Business rules

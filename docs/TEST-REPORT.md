@@ -1,6 +1,6 @@
 # Test report
 
-Generated 2026-12-31 12:25 UTC by `npm run test:report` from the latest runs.
+Generated 2026-12-31 12:46 UTC by `npm run test:report` from the latest runs.
 
 **101 of 101 automated tests passed** (72 unit, component and integration; 29 in a real browser against a production build).
 
@@ -41,8 +41,8 @@ Generated 2026-12-31 12:25 UTC by `npm run test:report` from the latest runs.
 
 ## Known limits of this testing
 
-- **A real Supabase project has not been tested.** The integration suite was also run on a real PostgreSQL 16 server, and the full browser journey was run in Supabase mode with `tests/supabase-stub.mjs` standing in for Supabase's login and storage APIs. Follow the checks at the end of `docs/SETUP_GUIDE.md` on your own project.
-- **Vercel has not been tested.** The production build was run with `next start`, and the server bundle was measured at about 122 MB.
+- **The automated tests do not run against the live Supabase project.** The integration suite was also run on a real PostgreSQL 16 server, and the full browser journey was run in Supabase mode with `tests/supabase-stub.mjs` standing in for Supabase's login and storage APIs.
+- The tests run against a production build with `next start`, not against the site on Vercel.
 - Email sending through Resend has not been tested with a real key.
 - Browser tests run in Chromium only. Safari and Firefox have not been checked.
 - Print files were checked by size, resolution and structure, and by eye. No press or RIP has run them.

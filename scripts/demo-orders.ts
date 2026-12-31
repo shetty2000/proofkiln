@@ -8,11 +8,11 @@ loadEnv();
 /** Places each order and takes it to its stage. */
 async function main() {
   const { env } = await import("../src/server/env");
-  const email = arg("customer") ?? (env().mode === "local" ? "customer@proofkiln.test" : undefined);
-  if (!email)
-    throw new Error(
-      "With Supabase, name the customer: npm run demo:orders -- --customer someone@example.com",
-    );
+  // PowerShell can drop the "--", so the address is accepted wherever it stands on the line.
+  const email =
+    [arg("customer"), ...process.argv.slice(2)].find((a) => a?.includes("@")) ??
+    (env().mode === "local" ? "customer@proofkiln.test" : undefined);
+  if (!email) throw new Error("With Supabase, name the customer: npm run demo:orders someone@example.com");
   const db = await import("../src/server/db");
   const cat = await import("../src/server/services/catalogue");
   const des = await import("../src/server/services/designs");

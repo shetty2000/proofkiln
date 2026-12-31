@@ -1,7 +1,5 @@
 # Database
 
-> Setup and hosting steps are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
-
 PostgreSQL. The schema lives in `supabase/migrations`: 1 creates tables, 2 adds rules and access policies, 3 creates the storage buckets.
 
 Conventions: money is integer minor units (pence), rates are basis points (2000 is 20%), lengths are millimetres, type sizes are points.

@@ -1,7 +1,7 @@
 /**
  * TEST ONLY. A stand-in for the parts of Supabase's Auth and Storage HTTP APIs this app calls,
  * backed by a plain Postgres server. It checks our Supabase adapters are wired correctly;
- * it is NOT Supabase, so a real project still needs the checks in docs/SETUP_GUIDE.md.
+ * it is NOT Supabase, so a real project is checked by hand.
  */
 import { createServer } from "node:http";
 import { randomBytes, randomUUID, createHash } from "node:crypto";

@@ -1,7 +1,5 @@
 # Architecture
 
-> Setup and hosting steps are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
-
 ## Shape of the system
 
 ```
