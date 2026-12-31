@@ -35,8 +35,9 @@ const cookieOpts = (maxAge: number) => ({
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
   let id: string | null = null;
   if (env().mode === "supabase") {
-    const { data } = await (await supabaseServer()).auth.getUser();
-    id = data.user?.id ?? null;
+    // Checks the token's signature here, against the project's public key, so no call to Supabase is needed.
+    const { data } = await (await supabaseServer()).auth.getClaims();
+    id = data?.claims.sub ?? null;
   } else {
     const token = (await cookies()).get(COOKIE)?.value;
     id = token ? await local.userIdForToken(token) : null;
@@ -57,10 +58,10 @@ export async function requirePageUser(next: string): Promise<SessionUser> {
   if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   return u;
 }
-/** For pages: returns the administrator, or redirects away. */
+/** For pages: returns the administrator. Anyone else is asked to log in as one. */
 export async function requirePageAdmin(next = "/admin"): Promise<SessionUser> {
   const u = await requirePageUser(next);
-  if (u.role !== "admin") redirect("/account");
+  if (u.role !== "admin") redirect(`/login?next=${encodeURIComponent(next)}`);
   return u;
 }
 

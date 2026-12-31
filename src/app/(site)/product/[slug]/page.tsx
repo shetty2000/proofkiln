@@ -4,10 +4,10 @@ import { ProductCard } from "@/components/shop/cards";
 import { Configurator } from "@/components/shop/configurator";
 import { Crumbs } from "@/components/ui/display";
 import { fromPrice } from "@/lib/from-price";
-import { configFromQuery } from "@/lib/config-rules";
+import { configFromQuery, outlineFor } from "@/lib/config-rules";
 import { currentUser } from "@/server/auth";
 import { one, orNotFound, type Search } from "@/server/page";
-import { getProductBySlug, listProducts, listTemplates, publicSettings } from "@/server/services/catalogue";
+import { getProductBySlug, listProducts, listTemplates, pageSettings } from "@/server/services/catalogue";
 import { getImport } from "@/server/services/csv";
 import { getDesign } from "@/server/services/designs";
 /** Route and query parameters of this page. */
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: P) {
   const [p, q, s, user] = await Promise.all([
     orNotFound(getProductBySlug((await params).slug)),
     searchParams,
-    publicSettings(),
+    pageSettings(),
     currentUser(),
   ]);
   const design = user && one(q.design) ? await getDesign(user, one(q.design)!).catch(() => null) : null;
@@ -54,6 +54,7 @@ export default async function Page({ params, searchParams }: P) {
             source: usable.source,
             width: usable.config.width,
             height: usable.config.height,
+            outline: outlineFor(p, usable.config),
           }
         }
         csv={

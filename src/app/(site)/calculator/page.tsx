@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Calculator } from "@/components/shop/calculator";
 import { PageHead } from "@/components/ui/display";
-import { listProducts, publicSettings } from "@/server/services/catalogue";
+import { listProducts, pageSettings } from "@/server/services/catalogue";
 export const metadata: Metadata = { title: "Price calculator" };
 /** Public price calculator. */
 export default async function Page() {
-  const [products, s] = await Promise.all([listProducts(), publicSettings()]);
+  const [products, s] = await Promise.all([listProducts(), pageSettings()]);
   return (
     <div className="wrap py-12">
       <PageHead

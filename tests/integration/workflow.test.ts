@@ -83,6 +83,34 @@ describe("checkout with simulated payment", () => {
     expect(await orders.listConfigurations(customer, true)).toHaveLength(0);
     await expect(orders.payOrder(customer, o.id, "success")).rejects.toMatchObject({ code: "ALREADY_PAID" });
   });
+  it("makes one order from one basket, however often checkout is pressed", async () => {
+    const u = await newCustomer("twice@example.test");
+    const d = await designFor(u, "custom-labels");
+    const item = { productId: d.product.id, config: d.config, designId: d.design.id, inBasket: true };
+    const id = await orders.saveConfiguration(u, item);
+    const [b] = await orders.listConfigurations(u, true);
+    const go = (line1 = billing.line1) =>
+      orders.createOrder(u, {
+        billing: { ...billing, line1 },
+        expectedTotalMinor: b.price!.total_minor,
+        saveBilling: false,
+      });
+    const [x, y] = await Promise.all([go(), go()]);
+    expect(y.id).toBe(x.id);
+    // Going back to correct the address updates the same order.
+    expect((await go("20 Mill Lane")).id).toBe(x.id);
+    expect((await orders.getOrder(u, x.id)).billing.line1).toBe("20 Mill Lane");
+    // A changed item is a different order.
+    const material = d.product.materials.find((m) => m.id !== d.config.materialId)!;
+    await orders.saveConfiguration(u, { ...item, id, config: { ...d.config, materialId: material.id } });
+    const [c] = await orders.listConfigurations(u, true);
+    const z = await orders.createOrder(u, {
+      billing,
+      expectedTotalMinor: c.price!.total_minor,
+      saveBilling: false,
+    });
+    expect(z.id).not.toBe(x.id);
+  });
   it("needs artwork before an item can enter the basket", async () => {
     const d = await designFor(customer, "custom-labels");
     await expect(

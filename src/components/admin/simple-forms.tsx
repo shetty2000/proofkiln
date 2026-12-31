@@ -1,6 +1,6 @@
 "use client";
 import { Pencil, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";

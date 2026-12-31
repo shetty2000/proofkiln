@@ -42,7 +42,7 @@ test("a visitor configures a product and sees the price change", async () => {
 test("designs in the studio before signing up, and keeps the design through registration", async () => {
   await shop.getByRole("link", { name: "Design online" }).click();
   await stageReady(shop);
-  await shop.getByLabel("Brand name").fill("Nadia & Co");
+  await shop.getByLabel("Brand name", { exact: true }).fill("Nadia & Co");
   await shop.getByRole("button", { name: "Preview" }).click();
   await expect(shop.getByAltText("Finished artwork")).toBeVisible();
   await shop.getByRole("button", { name: "Close" }).click();
@@ -58,15 +58,15 @@ test("designs in the studio before signing up, and keeps the design through regi
   await shop.getByRole("button", { name: "Create account" }).click();
   await shop.waitForURL(/\/studio/);
   await stageReady(shop);
-  await expect(shop.getByLabel("Brand name")).toHaveValue("Nadia & Co");
+  await expect(shop.getByLabel("Brand name", { exact: true })).toHaveValue("Nadia & Co");
 });
 
 test("the canvas edits, undoes, and will not let artwork leave the print area", async () => {
   await shop.getByRole("button", { name: "Add a heading" }).click();
   await expect(shop.getByRole("heading", { name: "Heading" })).toBeVisible();
   await shop.getByLabel("Text", { exact: true }).fill("Hi");
-  await shop.getByLabel("Size", { exact: true }).fill("20");
-  await shop.getByLabel("Size", { exact: true }).press("Enter");
+  await shop.getByLabel("Size of text in points").fill("20");
+  await shop.getByLabel("Size of text in points").press("Enter");
   const left = shop.getByLabel("Left", { exact: true });
   const top = shop.getByLabel("Top", { exact: true });
   const n = async (l: typeof left) => Number(await l.inputValue());
@@ -127,7 +127,7 @@ test("the canvas edits, undoes, and will not let artwork leave the print area", 
   await expect(shop.getByRole("button", { name: "Saved" })).toBeDisabled();
   await shop.reload();
   await stageReady(shop);
-  await expect(shop.getByLabel("Brand name")).toHaveValue("Nadia & Co");
+  await expect(shop.getByLabel("Brand name", { exact: true })).toHaveValue("Nadia & Co");
   await shop.getByRole("button", { name: "Layers" }).click();
   await expect(shop.locator("aside li", { hasText: "logo.svg" })).toHaveCount(1);
 });
@@ -260,8 +260,8 @@ test("a CSV list becomes one file per runner", async () => {
     mimeType: "text/csv",
     buffer: Buffer.from(`Bib,Runner\n${rows}\n999,\n`),
   });
-  await expect(shop.getByLabel("Race number")).toHaveValue("Bib");
-  await expect(shop.getByLabel("Runner name")).toHaveValue("Runner");
+  await expect(shop.getByLabel("Race number", { exact: true })).toHaveValue("Bib");
+  await expect(shop.getByLabel("Runner name", { exact: true })).toHaveValue("Runner");
   await shop.getByRole("button", { name: "Check every row" }).click();
   await expect(shop.getByText("Runner name is missing")).toBeVisible();
   await expect(shop.getByAltText("Row 1 on the artwork")).toBeVisible();

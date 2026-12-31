@@ -1,6 +1,7 @@
 "use client";
 import { Search } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useTransition } from "react";
 import { Button } from "./ui/button";
 import { Input, Select } from "./ui/field";

@@ -8,7 +8,7 @@ import { Notice, PageHead } from "@/components/ui/display";
 import { configFromQuery, configToQuery, validateConfig } from "@/lib/config-rules";
 import { currentUser } from "@/server/auth";
 import { one, orNotFound, type Search } from "@/server/page";
-import { getProductBySlug, listProducts, listTemplates, publicSettings } from "@/server/services/catalogue";
+import { getProductBySlug, listProducts, listTemplates, pageSettings } from "@/server/services/catalogue";
 import { getDesign } from "@/server/services/designs";
 export const metadata: Metadata = { title: "Design studio" };
 
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   const design = designId && user ? await orNotFound(getDesign(user, designId)) : null;
   const slug = design?.product_slug ?? one(q.product);
   if (!slug) return <Chooser />;
-  const [product, s] = await Promise.all([orNotFound(getProductBySlug(slug)), publicSettings()]);
+  const [product, s] = await Promise.all([orNotFound(getProductBySlug(slug)), pageSettings()]);
   const templates = await listTemplates(product.id);
   const config = design && !q.w ? design.config : configFromQuery(product, q);
   if (Object.keys(validateConfig(product, config)).length)

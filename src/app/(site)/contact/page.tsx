@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/site/contact-form";
 import { Banner } from "@/components/site/banner";
-import { publicSettings } from "@/server/services/catalogue";
+import { pageSettings } from "@/server/services/catalogue";
 export const metadata: Metadata = { title: "Contact" };
 /** Contact form. */
 export default async function Page() {
-  const s = await publicSettings();
+  const s = await pageSettings();
   return (
     <>
       <Banner title="Contact" intro="Ask about a product, a large run or an order you have placed." />

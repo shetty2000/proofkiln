@@ -2,13 +2,13 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { calculatePrice } from "@/lib/pricing";
-import { describeConfig, printSpec, validateConfig } from "@/lib/config-rules";
+import { describeConfig, outlineFor, printSpec, validateConfig } from "@/lib/config-rules";
 import { money } from "@/lib/format";
 import type { OrderStatus, PriceBreakdown, Product, ProductConfig, ProofStatus, Stage } from "@/lib/types";
 import type { SessionUser } from "../auth";
 import { asService, asUser, type Query } from "../db";
 import { badRequest, conflict, notFound } from "../http/errors";
-import { getProductById, publicSettings } from "./catalogue";
+import { getProductById, productsById, publicSettings } from "./catalogue";
 import { assertConfig, configSchema } from "./designs";
 import { notify, notifyAdmins } from "./notifications";
 
@@ -54,8 +54,8 @@ export async function saveConfiguration(
   let versionId: string | null = null;
   if (i.designId) {
     const [d] = await asUser(u.id, (q) =>
-      q<{ vid: string; product_id: string; config: ProductConfig }>(
-        "select v.id as vid, d.product_id, d.config from customer_designs d join design_versions v on v.design_id = d.id and v.version = d.current_version where d.id = $1 and d.user_id = $2 and d.archived_at is null",
+      q<{ vid: string; source: string; product_id: string; config: ProductConfig }>(
+        "select v.id as vid, v.source, d.product_id, d.config from customer_designs d join design_versions v on v.design_id = d.id and v.version = d.current_version where d.id = $1 and d.user_id = $2 and d.archived_at is null",
         [i.designId, u.id],
       ),
     );
@@ -66,6 +66,13 @@ export async function saveConfiguration(
         `This design was made at ${d.config.width} × ${d.config.height} mm. Open it in the studio to resize it, or change the size back`,
         undefined,
         "SIZE_MISMATCH",
+      );
+    // A design made for a rectangle can lose its corners on a circle. Uploaded files are the customer's own.
+    if (d.source === "editor" && outlineFor(product, d.config) !== outlineFor(product, config))
+      throw badRequest(
+        "This design was made for another shape. Open it in the studio to fit it to this one",
+        undefined,
+        "SHAPE_MISMATCH",
       );
   }
   if (i.csvImportId) {
@@ -136,22 +143,21 @@ export async function listConfigurations(u: SessionUser, onlyBasket = false): Pr
       [u.id, onlyBasket],
     ),
   );
-  return Promise.all(
-    rows.map(async (r) => {
-      const product = await getProductById(r.product_id);
-      const problems: string[] = [];
-      if (product.status !== "active") problems.push("This product is no longer available");
-      else problems.push(...Object.values(validateConfig(product, r.config)));
-      if (!r.design_version_id) problems.push("Artwork is missing");
-      let price: PriceBreakdown | null = null;
-      try {
-        price = calculatePrice(product, r.config, tax);
-      } catch {
-        /* material withdrawn; already reported */
-      }
-      return { ...r, product, summary: describeConfig(product, r.config), price, problems };
-    }),
-  );
+  const products = await productsById(rows.map((r) => r.product_id));
+  return rows.map((r) => {
+    const product = products.get(r.product_id)!;
+    const problems: string[] = [];
+    if (product.status !== "active") problems.push("This product is no longer available");
+    else problems.push(...Object.values(validateConfig(product, r.config)));
+    if (!r.design_version_id) problems.push("Artwork is missing");
+    let price: PriceBreakdown | null = null;
+    try {
+      price = calculatePrice(product, r.config, tax);
+    } catch {
+      /* material withdrawn; already reported */
+    }
+    return { ...r, product, summary: describeConfig(product, r.config), price, problems };
+  });
 }
 
 // ── checkout ─────────────────────────────────────────────────────────
@@ -189,6 +195,26 @@ export async function createOrder(
     );
 
   const order = await asService(async (q) => {
+    // One checkout at a time for each customer. A double click, or going back and ordering again, gets the
+    // unpaid order that already exists for exactly this basket instead of a second one.
+    await q("select id from profiles where id = $1 for update", [u.id]);
+    const [same] = await q<{ id: string; order_no: string }>(
+      `select o.id, o.order_no from orders o
+       where o.user_id = $1 and o.status = 'pending_payment' and o.total_minor = $2 and o.currency = $3
+         and (select jsonb_agg(i.saved_configuration_id::text order by i.saved_configuration_id::text) from order_items i where i.order_id = o.id)
+           = (select jsonb_agg(v order by v) from jsonb_array_elements_text($4::text::jsonb) v)
+         and not exists (select 1 from order_items i join saved_configurations s on s.id = i.saved_configuration_id
+           where i.order_id = o.id and s.updated_at > o.placed_at)
+       order by o.placed_at desc limit 1`,
+      [u.id, total, st.currency, JSON.stringify(items.map((x) => x.id))],
+    );
+    if (same) {
+      await q("update orders set billing = $2::text::jsonb where id = $1", [
+        same.id,
+        JSON.stringify(i.billing),
+      ]);
+      return same;
+    }
     /** Adds one price figure across all items. */
     const sum = (f: (p: PriceBreakdown) => number) => items.reduce((s, x) => s + f(x.price!), 0);
     const [o] = await q<{ id: string; order_no: string }>(

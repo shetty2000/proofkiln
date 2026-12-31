@@ -4,7 +4,7 @@ import { ProductCard } from "@/components/shop/cards";
 import { Banner } from "@/components/site/banner";
 import { Crumbs, Empty } from "@/components/ui/display";
 import { fromPrice } from "@/lib/from-price";
-import { listCategories, listProducts, publicSettings } from "@/server/services/catalogue";
+import { listCategories, listProducts, pageSettings } from "@/server/services/catalogue";
 /** Route parameters of this page. */
 type P = { params: Promise<{ division: string }> };
 /** Looks up a division by its web address. */
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Page({ params }: P) {
   const c = await find((await params).division);
   if (!c) notFound();
-  const [products, s] = await Promise.all([listProducts({ category: c.slug }), publicSettings()]);
+  const [products, s] = await Promise.all([listProducts({ category: c.slug }), pageSettings()]);
   return (
     <>
       <Banner

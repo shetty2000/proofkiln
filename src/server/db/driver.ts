@@ -61,20 +61,26 @@ export async function postgresDriver(url: string): Promise<Driver> {
   };
 }
 
+/** Shape of a user id. */
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** Who a query runs as. */
 export type Identity = { role: "anon" } | { role: "authenticated"; userId: string } | { role: "service" };
 
-/** Runs queries in a transaction as the given identity, with access rules applied. */
+/** Runs queries in a transaction as the given identity with access rules applied. */
 export function run<T>(driver: Driver, who: Identity, fn: (q: Query) => Promise<T>): Promise<T> {
   return driver.transaction(async (q) => {
-    if (who.role !== "service") {
-      await q("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify(
-          who.role === "authenticated" ? { sub: who.userId, role: "authenticated" } : { role: "anon" },
-        ),
-      ]);
-      await q(`set local role ${who.role === "authenticated" ? "authenticated" : "anon"}`);
-    }
-    return fn(q);
+    if (who.role === "service") return fn(q);
+    const claims = who.role === "authenticated" ? { sub: who.userId, role: who.role } : { role: who.role };
+    // Written into the statement, not sent as a parameter, which saves a trip to the database.
+    if (who.role === "authenticated" && !UUID.test(who.userId)) throw new Error("Not a user id");
+    // Sent without waiting: the connection runs statements in order, so the identity is always set first,
+    // and if setting it failed the transaction would refuse everything after it.
+    const identity = q(
+      `select set_config('request.jwt.claims', '${JSON.stringify(claims)}', true), set_config('role', '${who.role}', true)`,
+    );
+    identity.catch(() => {});
+    const result = await fn(q);
+    await identity;
+    return result;
   });
 }

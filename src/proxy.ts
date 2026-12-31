@@ -9,8 +9,12 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next();
+  // Visitors who are not logged in have nothing to refresh.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
+    // Page scripts never need the session, so they are not allowed to read it.
+    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
@@ -20,7 +24,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims();
   return response;
 }
 /** Runs for pages and APIs, not for static files. */

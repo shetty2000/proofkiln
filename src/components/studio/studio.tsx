@@ -13,6 +13,8 @@ import {
   ImagePlus,
   Layers,
   LayoutTemplate,
+  Minus,
+  Plus,
   Redo2,
   Trash2,
   Type,
@@ -23,11 +25,12 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, apiBlob, ApiError, message, type UploadedFile } from "@/lib/api";
-import { blankDoc, clampInto, docFromTemplate, refitDoc, type Area } from "@/lib/artwork/geometry";
+import { setTextSize, settle as settleIn, shownSize, type TextLimits } from "@/lib/artwork/edit";
+import { blankDoc, docFromTemplate, fitDoc, isInside, refitDoc, type Area } from "@/lib/artwork/geometry";
 import { docToSvg } from "@/lib/artwork/svg";
 import { layoutText } from "@/lib/artwork/text";
 import {
@@ -122,9 +125,10 @@ export function Studio({
           config.width,
           config.height,
           templates.find((t) => t.id === saved.doc.templateId) ?? null,
+          area,
         )
       : templates[0]
-        ? withPrefill(docFromTemplate(templates[0], config.width, config.height), prefill)
+        ? withPrefill(docFromTemplate(templates[0], config.width, config.height, area), prefill)
         : blankDoc(config.width, config.height),
     past: [],
     future: [],
@@ -136,9 +140,7 @@ export function Studio({
   /** Id and version of the saved design, or null. */
   const [design, setDesign] = useState(saved && { id: saved.id, versionId: saved.versionId });
   /** The artwork as last saved, used to tell whether there are changes. */
-  const [clean, setClean] = useState<ArtworkDoc | null>(
-    saved && saved.doc.width === config.width && saved.doc.height === config.height ? doc : null,
-  );
+  const [clean, setClean] = useState<ArtworkDoc | null>(doc === saved?.doc ? doc : null);
   /** Id of the selected element, or null. */
   const [selected, setSelected] = useState<string | null>(null);
   /** The open tool panel. */
@@ -160,9 +162,11 @@ export function Studio({
   /** Time of the last "outside the print area" message, to avoid repeats. */
   const lastBlock = useRef(0);
   const template = templates.find((t) => t.id === doc.templateId) ?? null;
-  const limits = template
-    ? { minTextPt: template.min_text_pt, maxTextPt: template.max_text_pt }
-    : DEFAULT_TEXT_LIMITS;
+  const limits: TextLimits = useMemo(
+    () =>
+      template ? { minTextPt: template.min_text_pt, maxTextPt: template.max_text_pt } : DEFAULT_TEXT_LIMITS,
+    [template],
+  );
   const el = doc.elements.find((e) => e.id === selected && !e.decor) ?? null;
   const mine = doc.elements.filter((e) => !e.decor);
   const dirty = doc !== clean;
@@ -205,24 +209,10 @@ export function Studio({
     }
   }, []);
 
-  /** Re-measures an element and brings it back inside the print area. Null if it cannot fit. */
+  /** Re-measures an element and brings it back inside the print area. */
   const settle = useCallback(
-    (e: ArtElement): ArtElement | null => {
-      if (e.type === "text" && !e.placeholder) {
-        const f = getFont(e.fontId);
-        if (!f) return e;
-        let size = Math.min(limits.maxTextPt, Math.max(limits.minTextPt, e.sizePt));
-        for (let i = 0; i < 40; i++) {
-          const l = layoutText(f, { ...e, sizePt: size });
-          const n = clampInto({ ...e, sizePt: size, w: l.width, h: l.height }, area);
-          if (n) return n;
-          if (size <= limits.minTextPt) return { ...e, sizePt: size, w: l.width, h: l.height };
-          size = Math.max(limits.minTextPt, r1(size * 0.93));
-        }
-      }
-      return clampInto(e, area);
-    },
-    [area, limits.minTextPt, limits.maxTextPt],
+    (e: ArtElement) => settleIn(e, area, e.type === "text" ? getFont(e.fontId) : null, limits),
+    [area, limits],
   );
   const patch = useCallback(
     (id: string, p: Partial<ArtElement>, key = "") => {
@@ -232,17 +222,29 @@ export function Studio({
           const old = d.elements[i];
           if (!old) return d;
           const next = settle({ ...old, ...p } as ArtElement);
-          if (!next) {
-            blocked();
-            return { ...d, elements: [...d.elements] };
-          } // new array so the stage redraws the old position
           return { ...d, elements: d.elements.map((e, k) => (k === i ? next : e)) };
         },
         key && `${id}.${key}`,
       );
     },
-    [commit, settle, blocked],
+    [commit, settle],
   );
+  /** Changes the size of a piece of text and says so when the print area leaves no more room. */
+  function resizeText(e: TextElement, pt: number) {
+    const font = getFont(e.fontId);
+    const next = setTextSize(e, pt, area, font, limits);
+    commit((d) => ({ ...d, elements: d.elements.map((x) => (x.id === e.id ? next : x)) }), `${e.id}.size`);
+    if (shownSize(next, font) < Math.min(pt, limits.maxTextPt) - 0.5)
+      toast(`${r1(shownSize(next, font))} pt is the largest that fits here. Move the text or shorten it`, {
+        id: "size",
+      });
+  }
+  /** Changes the typeface once its file has arrived. */
+  async function changeFont(id: string, fontId: string) {
+    await loadFont(fontId)
+      .then(() => patch(id, { fontId } as Partial<TextElement>))
+      .catch(() => toast.error("That font did not load. Try again"));
+  }
 
   // ── fonts and images arrive after first paint ──
   const needs = doc.elements
@@ -276,7 +278,7 @@ export function Studio({
         if (d?.product === product.id) {
           const parsed = docSchema.safeParse(d.doc);
           if (parsed.success && parsed.data.width === config.width && parsed.data.height === config.height) {
-            setHist({ doc: parsed.data, past: [], future: [], key: "" });
+            setHist({ doc: fitDoc(parsed.data, area), past: [], future: [], key: "" });
             setName(d.name);
             toast.success("Your design is back. Save it to your account");
           }
@@ -326,11 +328,11 @@ export function Studio({
   const insert = useCallback(
     (e: ArtElement) => {
       const n = settle(e);
-      if (!n) return blocked();
+      if (!isInside(n, area)) return blocked();
       commit((d) => ({ ...d, elements: [...d.elements, n] }));
       setSelected(n.id);
     },
-    [settle, blocked, commit],
+    [settle, blocked, commit, area],
   );
   /** Adds a heading or a line of text in the middle. */
   async function addText(preset: "heading" | "line") {
@@ -432,7 +434,7 @@ export function Studio({
   /** Replaces the artwork with a template, or with a blank canvas. */
   function applyTemplate(t: Template | null) {
     commit(() =>
-      t ? docFromTemplate(t, config.width, config.height) : blankDoc(config.width, config.height),
+      t ? docFromTemplate(t, config.width, config.height, area) : blankDoc(config.width, config.height),
     );
     setSelected(null);
     setCsv(null);
@@ -615,19 +617,40 @@ export function Studio({
             {mine.map(
               (e) =>
                 e.type === "text" && (
-                  <Field
-                    key={e.id}
-                    label={e.label ?? "Text"}
-                    error={issues.find((i) => i.elementId === e.id && i.level === "error")?.message}
-                  >
-                    {(p) => (
-                      <Input
-                        {...p}
-                        value={e.text.replace(/\n/g, " ")}
-                        onChange={(x) => patch(e.id, { text: x.target.value }, "text")}
+                  <div key={e.id} className="grid gap-2">
+                    <Field
+                      label={e.label ?? "Text"}
+                      error={issues.find((i) => i.elementId === e.id && i.level === "error")?.message}
+                    >
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={e.text.replace(/\n/g, " ")}
+                          onChange={(x) => patch(e.id, { text: x.target.value }, "text")}
+                        />
+                      )}
+                    </Field>
+                    <div className="flex gap-2">
+                      <FontPicker
+                        value={e.fontId}
+                        label={`Font of ${layerName(e)}`}
+                        onPick={(f) => changeFont(e.id, f)}
                       />
-                    )}
-                  </Field>
+                      <SizeStepper
+                        value={shownSize(e, getFont(e.fontId))}
+                        limits={limits}
+                        name={layerName(e)}
+                        onSize={(pt) => resizeText(e, pt)}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="link justify-self-start text-sm"
+                      onClick={() => setSelected(e.id)}
+                    >
+                      Colour, spacing and position
+                    </button>
+                  </div>
                 ),
             )}
           </div>
@@ -727,6 +750,8 @@ export function Studio({
       key={el.id}
       el={el}
       patch={(p, k) => patch(el.id, p, k)}
+      onSize={(pt) => el.type === "text" && resizeText(el, pt)}
+      onFont={(f) => changeFont(el.id, f)}
       limits={limits}
       textRef={textBox}
       issues={issues.filter((i) => i.elementId === el.id)}
@@ -1093,10 +1118,90 @@ function Num({
     </Field>
   );
 }
+/** Typeface menu used wherever text can be edited. */
+function FontPicker({
+  value,
+  label,
+  onPick,
+}: {
+  value: string;
+  label: string;
+  onPick: (fontId: string) => void;
+}) {
+  return (
+    <Select
+      aria-label={label}
+      className="min-w-0 flex-1 truncate pr-8 text-[0.9375rem]"
+      value={value}
+      onChange={(e) => onPick(e.target.value)}
+    >
+      {FONTS.map((f) => (
+        <option key={f.id} value={f.id}>
+          {f.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
+/** Text size in points: minus, a number to type into, and plus. */
+function SizeStepper({
+  value,
+  limits,
+  name,
+  onSize,
+}: {
+  value: number;
+  limits: TextLimits;
+  name: string;
+  onSize: (pt: number) => void;
+}) {
+  /** Text being typed, or null when the real size should be shown. */
+  const [typed, setTyped] = useState<string | null>(null);
+  /** One press changes the size by about a twentieth, and by at least half a point. */
+  const step = Math.max(0.5, Math.round(value / 10) / 2);
+  /** Applies the typed size. */
+  const done = () => {
+    const n = Number(typed);
+    if (typed && Number.isFinite(n) && n > 0) onSize(n);
+    setTyped(null);
+  };
+  return (
+    <div className="flex h-11 shrink-0 items-center rounded-sm border border-ink/25 bg-white">
+      <IconBtn
+        label={`Make ${name} smaller`}
+        className="size-9"
+        disabled={value <= limits.minTextPt}
+        onClick={() => onSize(value - step)}
+      >
+        <Minus />
+      </IconBtn>
+      <input
+        aria-label={`Size of ${name} in points`}
+        inputMode="decimal"
+        className="num h-full w-11 bg-transparent text-center"
+        value={typed ?? r1(value)}
+        onChange={(e) => setTyped(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={done}
+        onKeyDown={(e) => e.key === "Enter" && done()}
+      />
+      <IconBtn
+        label={`Make ${name} larger`}
+        className="size-9"
+        disabled={value >= limits.maxTextPt}
+        onClick={() => onSize(value + step)}
+      >
+        <Plus />
+      </IconBtn>
+    </div>
+  );
+}
 /** Settings of the selected element. */
 function Properties({
   el,
   patch,
+  onSize,
+  onFont,
   limits,
   textRef,
   issues,
@@ -1106,7 +1211,9 @@ function Properties({
 }: {
   el: ArtElement;
   patch: (p: Partial<ArtElement>, key?: string) => void;
-  limits: { minTextPt: number; maxTextPt: number };
+  onSize: (pt: number) => void;
+  onFont: (fontId: string) => void;
+  limits: TextLimits;
   textRef: React.RefObject<HTMLTextAreaElement | null>;
   issues: { message: string; level: string }[];
   onDuplicate: () => void;
@@ -1116,12 +1223,6 @@ function Properties({
   void tick;
   const font = el.type === "text" ? getFont(el.fontId) : null;
   const fitted = el.type === "text" && el.placeholder && font && el.text.trim() ? layoutText(font, el) : null;
-  /** Loads a font before applying it. */
-  const pickFont = async (fontId: string) => {
-    await loadFont(fontId)
-      .then(() => patch({ fontId } as Partial<TextElement>))
-      .catch(() => toast.error("That font did not load. Try again"));
-  };
   return (
     <div className="grid gap-5">
       {issues.map((i) => (
@@ -1151,37 +1252,14 @@ function Properties({
               />
             )}
           </Field>
-          <Field label="Font">
-            {(p) => (
-              <Select {...p} value={el.fontId} onChange={(e) => pickFont(e.target.value)}>
-                {FONTS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Font and size</p>
+            <div className="flex gap-2">
+              <FontPicker value={el.fontId} label="Font" onPick={onFont} />
+              <SizeStepper value={shownSize(el, font)} limits={limits} name="text" onSize={onSize} />
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
-            {el.placeholder && el.fit ? (
-              <Num
-                label="Largest size"
-                suffix="pt"
-                value={el.fit.maxPt}
-                min={el.fit.minPt}
-                max={limits.maxTextPt}
-                onValue={(maxPt) => patch({ fit: { ...el.fit!, maxPt } })}
-              />
-            ) : (
-              <Num
-                label="Size"
-                suffix="pt"
-                value={el.sizePt}
-                min={limits.minTextPt}
-                max={limits.maxTextPt}
-                onValue={(sizePt) => patch({ sizePt })}
-              />
-            )}
             <Num
               label="Letter spacing"
               value={el.placeholder && el.fit ? el.fit.maxTracking : el.tracking}
@@ -1206,7 +1284,9 @@ function Properties({
           {fitted && el.fit && (
             <div className="rounded-sm border border-line bg-white p-3 text-sm">
               <p className="num">
-                Set at {fitted.sizePt} pt to fit its box. Smallest allowed is {r1(el.fit.minPt)} pt.
+                {fitted.sizePt < el.fit.maxPt - 0.05
+                  ? `Made smaller, to ${fitted.sizePt} pt, so that it fits its box.`
+                  : `Set at ${fitted.sizePt} pt.`}
               </p>
               <Check
                 className="mt-2.5"
@@ -1337,7 +1417,7 @@ function TemplateButton({
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    const d = docFromTemplate(t, config.width, config.height);
+    const d = docFromTemplate(t, config.width, config.height, area);
     void Promise.all(d.elements.map((e) => e.type === "text" && loadFont(e.fontId)))
       .then(() => {
         if (live)
@@ -1349,7 +1429,7 @@ function TemplateButton({
     return () => {
       live = false;
     };
-  }, [t, config.width, config.height, area.outline]);
+  }, [t, config.width, config.height, area]);
   return (
     <button
       type="button"

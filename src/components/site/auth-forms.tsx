@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useForm } from "../use-form";
@@ -21,11 +21,17 @@ const Shell = ({ title, intro, children }: { title: string; intro: string; child
 export function LoginForm({
   next,
   explicitNext,
+  admin,
+  signedInAs,
   badLink,
   demo,
 }: {
   next: string;
   explicitNext: boolean;
+  /** the person was on the way to the production console */
+  admin: boolean;
+  /** email of a customer who is already logged in */
+  signedInAs?: string;
   badLink: boolean;
   demo: boolean;
 }) {
@@ -38,7 +44,24 @@ export function LoginForm({
     router.refresh();
   };
   return (
-    <Shell title="Log in" intro="Your designs, proofs and orders are on your account.">
+    <Shell
+      title={admin ? "Admin log in" : "Log in"}
+      intro={
+        admin
+          ? "For the print shop's own team: orders, proofs, production and prices."
+          : "Your designs, proofs and orders are on your account."
+      }
+    >
+      {admin && signedInAs && (
+        <Notice tone="wait" className="mb-5">
+          You are logged in as {signedInAs}, which is a customer account. Log in with an administrator account
+          to open the console, or{" "}
+          <Link href="/account" className="link">
+            go to your account
+          </Link>
+          .
+        </Notice>
+      )}
       {badLink && (
         <Notice tone="bad" className="mb-5">
           That email link has expired or was already used. Log in, or ask for a new link.
@@ -60,9 +83,15 @@ export function LoginForm({
         <Link className="link" href="/forgot-password">
           Forgot your password?
         </Link>
-        <Link className="link" href={`/register${explicitNext ? `?next=${encodeURIComponent(next)}` : ""}`}>
-          Create an account
-        </Link>
+        {admin ? (
+          <Link className="link" href="/login">
+            Customer log in
+          </Link>
+        ) : (
+          <Link className="link" href={`/register${explicitNext ? `?next=${encodeURIComponent(next)}` : ""}`}>
+            Create an account
+          </Link>
+        )}
       </div>
       {demo && (
         <div className="mt-9 rounded-md border border-dashed border-ink/30 p-5">

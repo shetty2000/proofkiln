@@ -2,7 +2,8 @@
 import { ChevronDown, LayoutDashboard, LogOut, Menu, ShoppingBag, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";

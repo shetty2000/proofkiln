@@ -59,7 +59,7 @@ test("the menu and the studio work by touch", async ({ page }) => {
   await page.goto("/studio?product=mtb-handlebar-boards");
   await stageReady(page);
   await page.getByRole("navigation", { name: "Studio tools" }).getByRole("button", { name: "Text" }).tap();
-  await page.getByRole("dialog").getByLabel("Rider number").fill("42");
+  await page.getByRole("dialog").getByLabel("Rider number", { exact: true }).fill("42");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 });

@@ -140,11 +140,16 @@ export function LiveProduct({
   const w = c.width * scale;
   const h = c.height * scale;
   const path = outlinePath(outline, w, h);
+  /** Size and shape of the small stamp die drawn beside the mark. */
+  const dieScale = Math.min(150 / w, 100 / h);
+  const dieW = w * dieScale;
+  const dieH = h * dieScale;
+  const die = outlinePath(outline, dieW, dieH);
 
   let art: string | null = null;
   if (design) art = `/api/designs/versions/${design.versionId}/preview`;
   else if (template && ready) {
-    const doc = docFromTemplate(template, c.width, c.height);
+    const doc = docFromTemplate(template, c.width, c.height, { inset: p.safe_mm, outline });
     art = drawArt(ink ? inOneInk(doc, ink) : doc, solid);
   }
 
@@ -348,13 +353,17 @@ export function LiveProduct({
           ))}
       </g>
       {ink && !compact && material && (
-        <g transform={`translate(${W - 190} ${H - 128})`}>
-          <rect y="7" width="150" height="88" rx="3" fill="#6d4327" />
-          <rect width="150" height="88" rx="3" fill={swatch} />
+        <g transform={`translate(${W - 115 - dieW / 2} ${H - 84 - dieH / 2})`}>
+          <path d={die} transform="translate(0 7)" fill="#6d4327" />
+          <path d={die} fill={swatch} />
           {/* The die is a mirror image of the mark it makes */}
           {art && (
-            <g transform="translate(150 0) scale(-1 1)" opacity="0.55" style={{ mixBlendMode: "multiply" }}>
-              <image href={art} x="12" y="10" width="126" height="68" />
+            <g
+              transform={`translate(${dieW} 0) scale(-1 1)`}
+              opacity="0.55"
+              style={{ mixBlendMode: "multiply" }}
+            >
+              <image href={art} width={dieW} height={dieH} />
             </g>
           )}
         </g>

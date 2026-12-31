@@ -1,5 +1,5 @@
 /** Print-area geometry and the rules that keep artwork inside it. Shared by editor and server. */
-import type { ArtElement, ArtworkDoc, Template } from "./types";
+import type { ArtElement, ArtworkDoc, Template, TextElement } from "./types";
 import type { Outline } from "../types";
 
 /** The space artwork must stay inside. */
@@ -123,15 +123,95 @@ export function clampInto<T extends Box>(b: T, a: Area): T | null {
   return null;
 }
 
+/**
+ * Shrinks a box, without turning it, until it fits the cut shape. The box stays where it is if it can;
+ * it is pulled towards the centre only when it would otherwise become too small to use.
+ */
+export function fitBox<T extends Box>(b: T, a: Area): T {
+  if (isInside(b, a)) return b;
+  let best = { score: 0, box: b };
+  for (let pull = 0; pull <= 1.001 && best.score < 0.55; pull += 0.1) {
+    const at = { ...b, x: b.x + (a.width / 2 - b.x) * pull, y: b.y + (a.height / 2 - b.y) * pull };
+    for (let k = 1; k >= 0.1; k -= 0.02) {
+      const h = b.h * k;
+      if (k <= best.score) break;
+      // The widest box of this height that fits, found by halving.
+      let lo = 0;
+      let hi = b.w;
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) / 2;
+        if (isInside({ ...at, w: mid, h }, a)) lo = mid;
+        else hi = mid;
+      }
+      const score = Math.min(k, lo / b.w);
+      if (score > best.score)
+        best = { score, box: { ...at, x: r3(at.x), y: r3(at.y), w: Math.floor(lo * 100) / 100, h: r3(h) } };
+    }
+  }
+  return best.box;
+}
+
+/** Shrinks an element evenly, about its centre, until it fits. Text keeps its size in step with its box. */
+function shrinkInto(e: ArtElement, a: Area): ArtElement | null {
+  for (let k = 0.98; k > 0.02; k *= 0.96) {
+    const small = { ...e, w: r3(e.w * k), h: r3(e.h * k) };
+    const n = clampInto(small, a);
+    if (n) return n.type === "text" ? { ...n, sizePt: r3(n.sizePt * k) } : n;
+  }
+  return null;
+}
+
+/** Brings an element inside the print area: moves it if that is enough, otherwise makes it smaller. */
+export function bringInside(e: ArtElement, a: Area): ArtElement {
+  const moved = clampInto(e, a);
+  if (moved) return moved;
+  if (e.type === "text" && e.placeholder && !(e.rotation % 180)) {
+    const n = fitBox(e, a);
+    if (isInside(n, a)) return allowSmaller(n, n.w / e.w, n.h / e.h);
+  }
+  return shrinkInto(e, a) ?? e;
+}
+
+/** Lowers the smallest permitted size of fitted text when its box had to become smaller. */
+function allowSmaller(e: TextElement, kw: number, kh: number): TextElement {
+  const k = Math.min(1, kw, kh);
+  return e.fit && k < 1 ? { ...e, fit: { ...e.fit, minPt: Math.max(1, r3(e.fit.minPt * k)) } } : e;
+}
+
+/** Brings everything the customer can edit inside the print area. Returns the same document if nothing moved. */
+export function fitDoc(doc: ArtworkDoc, area: Pick<Area, "inset" | "outline">): ArtworkDoc {
+  const a: Area = { ...area, width: doc.width, height: doc.height };
+  let changed = false;
+  const elements = doc.elements.map((e) => {
+    if (e.decor || isInside(e, a)) return e;
+    changed = true;
+    // Template boxes are shrunk in place first, so two lines of text are never pushed together.
+    if (e.type === "text" && e.placeholder && !(e.rotation % 180)) {
+      const n = fitBox(e, a);
+      if (isInside(n, a)) return allowSmaller(n, n.w / e.w, n.h / e.h);
+    }
+    return bringInside(e, a);
+  });
+  return changed ? { ...doc, elements } : doc;
+}
+
 /** Rounds to a thousandth of a millimetre. */
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-/** Turns a template into a document at the configured size. */
-export function docFromTemplate(t: Template, width: number, height: number): ArtworkDoc {
+/**
+ * Turns a template into a document at the configured size. Given the cut shape, text boxes that would
+ * cross it, such as the corners of a wide line on a round label, are made to fit.
+ */
+export function docFromTemplate(
+  t: Template,
+  width: number,
+  height: number,
+  area?: Pick<Area, "inset" | "outline">,
+): ArtworkDoc {
   const sx = width / t.width_mm;
   const sy = height / t.height_mm;
   const s = Math.min(sx, sy);
-  return {
+  const doc: ArtworkDoc = {
     version: 1,
     width,
     height,
@@ -174,6 +254,7 @@ export function docFromTemplate(t: Template, width: number, height: number): Art
       })),
     ],
   };
+  return area ? fitDoc(doc, area) : doc;
 }
 
 /** An empty white document at the given size. */
@@ -192,12 +273,13 @@ export function refitDoc(
   width: number,
   height: number,
   template: Template | null,
+  area?: Pick<Area, "inset" | "outline">,
 ): ArtworkDoc {
-  if (doc.width === width && doc.height === height) return doc;
+  if (doc.width === width && doc.height === height) return area ? fitDoc(doc, area) : doc;
   const sx = width / doc.width;
   const sy = height / doc.height;
   const s = Math.min(sx, sy);
-  const fresh = template ? docFromTemplate(template, width, height) : null;
+  const fresh = template ? docFromTemplate(template, width, height, area) : null;
   const elements: ArtElement[] = fresh ? fresh.elements.filter((e) => e.decor) : [];
   for (const e of doc.elements) {
     if (e.decor) continue;
@@ -214,5 +296,6 @@ export function refitDoc(
       elements.push({ ...e, ...at, w: r3(e.w * s), h: r3(e.h * s), sizePt: r3(e.sizePt * s) });
     else elements.push({ ...e, ...at, w: r3(e.w * s), h: r3(e.h * s) });
   }
-  return { ...doc, width, height, elements };
+  const out = { ...doc, width, height, elements };
+  return area ? fitDoc(out, area) : out;
 }

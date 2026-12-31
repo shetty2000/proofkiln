@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, message, type UploadedFile } from "@/lib/api";

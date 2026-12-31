@@ -9,7 +9,7 @@ import { FaqList, Steps } from "@/components/site/sections";
 import { buttonStyles } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 import { fromPrice } from "@/lib/from-price";
-import { listCategories, listProducts, publicSettings } from "@/server/services/catalogue";
+import { listCategories, listProducts, pageSettings } from "@/server/services/catalogue";
 import { bibRows, heroPieces } from "@/server/services/showcase";
 
 /** Reasons to choose the platform, shown as a two-column list. */
@@ -56,7 +56,7 @@ export default async function Home() {
     listCategories(),
     listProducts({ featured: true }),
     listProducts(),
-    publicSettings(),
+    pageSettings(),
   ]);
   const [pieces, bibs] = await Promise.all([heroPieces(all, settings), bibRows(all)]);
 

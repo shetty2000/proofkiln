@@ -50,7 +50,10 @@ export async function heroPieces(products: Product[], settings: PublicSettings):
     const template = product && (await listTemplates(product.id))[0];
     if (!product || !template) continue;
     const config = defaultConfig(product);
-    const doc = docFromTemplate(template, config.width, config.height);
+    const doc = docFromTemplate(template, config.width, config.height, {
+      inset: product.safe_mm,
+      outline: outlineFor(product, config),
+    });
     const fields = t.keys.flatMap((key) => {
       const p = template.placeholders.find((x) => x.key === key);
       return p ? [{ key, label: p.label }] : [];

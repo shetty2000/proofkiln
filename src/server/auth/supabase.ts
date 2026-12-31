@@ -7,6 +7,8 @@ import { env } from "../env";
 export async function supabaseServer() {
   const jar = await cookies();
   return createServerClient(env().NEXT_PUBLIC_SUPABASE_URL!, env().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    // Page scripts never need the session, so they are not allowed to read it.
+    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (list) => {

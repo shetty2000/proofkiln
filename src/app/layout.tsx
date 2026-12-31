@@ -2,7 +2,9 @@ import { BRAND } from "@/lib/brand";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
+import { Suspense } from "react";
 import { Motion } from "@/components/motion";
+import { PageProgress } from "@/components/progress";
 import "./globals.css";
 
 /** Heading typeface. */
@@ -41,6 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <Suspense>
+          <PageProgress />
+        </Suspense>
         <Motion>{children}</Motion>
         <Toaster
           position="bottom-right"

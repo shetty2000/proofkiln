@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { DivisionTile, ProductCard } from "@/components/shop/cards";
 import { Banner } from "@/components/site/banner";
 import { fromPrice } from "@/lib/from-price";
-import { listCategories, listProducts, publicSettings } from "@/server/services/catalogue";
+import { listCategories, listProducts, pageSettings } from "@/server/services/catalogue";
 export const metadata: Metadata = { title: "Products" };
 /** All divisions, then every product. */
 export default async function Page() {
-  const [divisions, products, s] = await Promise.all([listCategories(), listProducts(), publicSettings()]);
+  const [divisions, products, s] = await Promise.all([listCategories(), listProducts(), pageSettings()]);
   return (
     <>
       <Banner

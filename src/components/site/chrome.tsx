@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/server/auth";
 import { asUser } from "@/server/db";
-import { listCategories, publicSettings } from "@/server/services/catalogue";
+import { listCategories, pageSettings } from "@/server/services/catalogue";
 import { Header } from "./header";
 import { Logo } from "./logo";
 
@@ -28,7 +28,7 @@ export async function SiteHeader() {
 }
 /** Footer with links to every main page. */
 export async function SiteFooter() {
-  const [divisions, s] = await Promise.all([listCategories(), publicSettings()]);
+  const [divisions, s] = await Promise.all([listCategories(), pageSettings()]);
   /** Draws one column of footer links. */
   const col = (title: string, links: [string, string][]) => (
     <nav aria-label={title}>
@@ -78,6 +78,7 @@ export async function SiteFooter() {
           ["/contact", "Contact"],
           ["/login", "Log in"],
           ["/register", "Create account"],
+          ["/admin", "Admin log in"],
         ])}
       </div>
       <div className="border-t border-white/10">

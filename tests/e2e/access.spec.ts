@@ -18,7 +18,9 @@ test("visitors are sent to log in, and APIs answer 401", async ({ page, request 
 test("customers cannot open the console or any admin API", async ({ page }) => {
   await login(page, CUSTOMER);
   await page.goto("/admin");
-  expect(page.url()).toMatch(/\/account$/);
+  expect(page.url()).toContain("/login?next=%2Fadmin");
+  await expect(page.getByRole("heading", { name: "Admin log in" })).toBeVisible();
+  await expect(page.getByText(/which is a customer account/)).toBeVisible();
   const id = "11111111-1111-4111-8111-111111111111";
   for (const p of [
     "orders",

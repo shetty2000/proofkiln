@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useForm } from "../use-form";

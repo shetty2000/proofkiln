@@ -1,14 +1,14 @@
 "use client";
 import { Brush, FileSpreadsheet, Upload } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, message, type UploadedFile } from "@/lib/api";
-import { configToQuery, describeConfig, validateConfig } from "@/lib/config-rules";
+import { configToQuery, describeConfig, outlineFor, validateConfig } from "@/lib/config-rules";
 import { calculatePrice } from "@/lib/pricing";
 import type { Template } from "@/lib/artwork/types";
-import type { Product, ProductConfig, PublicSettings } from "@/lib/types";
+import type { Outline, Product, ProductConfig, PublicSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button, buttonStyles } from "../ui/button";
 import { Notice } from "../ui/display";
@@ -29,6 +29,8 @@ export interface AttachedDesign {
   source: "editor" | "upload";
   width: number;
   height: number;
+  /** cut shape it was made for */
+  outline: Outline;
 }
 /** What the product page passes in. */
 interface Props {
@@ -75,7 +77,10 @@ export function Configurator({
   }
   const q = configToQuery(c);
   const here = `/product/${p.slug}?${q}${design ? `&design=${design.id}` : ""}${csv ? `&csv=${csv.id}` : ""}`;
-  const mismatch = design && (design.width !== c.width || design.height !== c.height);
+  const resized = design && (design.width !== c.width || design.height !== c.height);
+  /** The design was drawn for another cut shape, so its edges may be cut off. */
+  const reshaped = design?.source === "editor" && design.outline !== outlineFor(p, c);
+  const mismatch = resized || reshaped;
   /** Sends a visitor to log in and brings them back here afterwards. */
   const login = (next: string) => router.push(`/login?next=${encodeURIComponent(next)}`);
 
@@ -116,7 +121,7 @@ export function Configurator({
   const live = (compact: boolean) => (
     <LiveProduct
       product={p}
-      config={design && mismatch ? { ...drawn, width: design.width, height: design.height } : drawn}
+      config={design && resized ? { ...drawn, width: design.width, height: design.height } : drawn}
       template={template}
       design={design}
       compact={compact}
@@ -200,8 +205,9 @@ export function Configurator({
               )}
               {mismatch && (
                 <Notice tone="wait" className="mt-3">
-                  This artwork is {design.width} × {design.height} mm, but you have chosen {c.width} ×{" "}
-                  {c.height} mm.{" "}
+                  {resized
+                    ? `This artwork is ${design.width} × ${design.height} mm, but you have chosen ${c.width} × ${c.height} mm.`
+                    : "This artwork was made for another shape, so its edges could be cut off."}{" "}
                   {design.source === "editor"
                     ? "Open the studio to refit it."
                     : "Upload a version at the new size."}
@@ -278,7 +284,9 @@ export function Configurator({
                 Add to basket
               </Button>
               {mismatch && (
-                <p className="text-center text-sm text-mute">Fit your artwork to the new size first</p>
+                <p className="text-center text-sm text-mute">
+                  Fit your artwork to the new {resized ? "size" : "shape"} first
+                </p>
               )}
             </>
           ) : (

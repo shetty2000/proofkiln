@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useState } from "react";
 import { api, ApiError, message } from "@/lib/api";
 import { label, money } from "@/lib/format";
@@ -178,7 +178,8 @@ export function TestPayment({
         <h1 className="text-3xl">Pay for {orderNo}</h1>
         <p className="num mt-3 font-head text-5xl font-semibold">{money(total, currency)}</p>
         <p className="mt-4 text-mute-ink">
-          This step stands in for a payment provider. Choose what the provider should answer.
+          Your order is saved and waiting for payment. This page stands in for a payment provider, so you
+          choose what the provider should answer. Approving marks the order as paid and starts production.
         </p>
         <div aria-live="polite">
           {result && (

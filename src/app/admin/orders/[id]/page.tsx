@@ -103,7 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <dt className="text-mute-ink">Print spec</dt>
                     <dd className="num">
                       {i.print_spec.bleed} mm bleed, {i.print_spec.dpi} dpi,{" "}
-                      {i.print_spec.output_formats.join(" and ").toUpperCase()}
+                      {i.print_spec.output_formats.map((f) => f.toUpperCase()).join(" and ")}
                     </dd>
                     {i.csv_file && (
                       <>

@@ -11,12 +11,17 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const q = await searchParams;
   const next = safeNext(one(q.next));
-  if (await currentUser()) redirect(next);
+  const toConsole = /^\/admin(?![^/?])/.test(next);
+  const user = await currentUser();
+  // A customer who opens the console stays here and can log in as an administrator instead.
+  if (user && (!toConsole || user.role === "admin")) redirect(next);
   return (
     <AuthSplit>
       <LoginForm
         next={next}
         explicitNext={!!one(q.next)}
+        admin={toConsole}
+        signedInAs={user?.email}
         badLink={one(q.error) === "link"}
         demo={env().mode === "local"}
       />

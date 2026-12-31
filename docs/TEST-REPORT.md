@@ -1,8 +1,8 @@
 # Test report
 
-Generated 2026-12-30 15:56 UTC by `npm run test:report` from the latest runs.
+Generated 2026-12-31 11:18 UTC by `npm run test:report` from the latest runs.
 
-**91 of 91 automated tests passed** (67 unit, component and integration; 24 in a real browser against a production build).
+**98 of 98 automated tests passed** (72 unit, component and integration; 26 in a real browser against a production build).
 
 ## The 30 mandatory cases
 
@@ -17,7 +17,7 @@ Generated 2026-12-30 15:56 UTC by `npm run test:report` from the latest runs.
 | 7 | Volume discount calculations | Discount starts exactly at its threshold | 1 of 1 related tests passed | Pass |
 | 8 | Tax calculations | Uses the configured rate, always adds up | 2 of 2 related tests passed | Pass |
 | 9 | Artwork editing | Add, edit, move, rotate, duplicate, reorder, delete, undo, redo | 1 of 1 related tests passed | Pass |
-| 10 | Print-area constraints | Nothing can be moved or saved outside the print area | 15 of 15 related tests passed | Pass |
+| 10 | Print-area constraints | Nothing can be moved or saved outside the print area | 16 of 16 related tests passed | Pass |
 | 11 | Design saving | Saved, reloaded, versioned | 1 of 1 related tests passed | Pass |
 | 12 | Artwork upload validation | Judged by content; scripts and fakes refused | 4 of 4 related tests passed | Pass |
 | 13 | PDF generation | Right trim size, reopened and checked | 2 of 2 related tests passed | Pass |
@@ -49,8 +49,13 @@ Generated 2026-12-30 15:56 UTC by `npm run test:report` from the latest runs.
 
 ## Every test
 
+- Pass: shaped products > opens every template inside the print area, with no text on top of other text
+- Pass: shaped products > lets a stamp made for a rectangle be edited after it becomes round
+- Pass: shaped products > makes text smaller and larger by the size asked for, up to the edge
+- Pass: shaped products > refuses to order a studio design on a shape it was not made for
 - Pass: checkout with simulated payment > refuses an empty basket and a stale total
 - Pass: checkout with simulated payment > records failure, cancellation, retry and success, and only success confirms the order
+- Pass: checkout with simulated payment > makes one order from one basket, however often checkout is pressed
 - Pass: checkout with simulated payment > needs artwork before an item can enter the basket
 - Pass: proofs, approval gate and production > runs quote to completed with a revision, keeping every version
 - Pass: proofs, approval gate and production > accepts a revised upload as the next proof version
@@ -136,6 +141,8 @@ Generated 2026-12-30 15:56 UTC by `npm run test:report` from the latest runs.
 - Pass: browser (desktop) > production generates, downloads and completes the job
 - Pass: browser (desktop) > the customer reorders in one click
 - Pass: browser (desktop) > a CSV list becomes one file per runner
+- Pass: browser (desktop) > a round stamp opens ready to edit, and its font and size can be changed
+- Pass: browser (desktop) > a loading sign shows from the click until the next page is there
 - Pass: browser (desktop) > finished PDF and AI artwork is opened, checked and previewed; unreadable files are explained
 - Pass: browser (mobile) > no page scrolls sideways on a phone
 - Pass: browser (mobile) > table columns can be read on a phone without scrolling sideways

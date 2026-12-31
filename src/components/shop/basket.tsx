@@ -1,7 +1,7 @@
 "use client";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/progress";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, message } from "@/lib/api";
