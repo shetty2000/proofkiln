@@ -17,13 +17,20 @@ const Shell = ({ title, intro, children }: { title: string; intro: string; child
   </div>
 );
 
+/** What to say after an email link, by result. */
+const LINK_NOTES = {
+  confirmed: "Your email is confirmed. Log in with the password you chose.",
+  link: "That email link has expired or was already used. If you were confirming a new account, try logging in: it may already be confirmed.",
+  browser:
+    "Open the reset link in the same browser where you asked for it, or ask for a new link in this one.",
+};
 /** Log-in form. */
 export function LoginForm({
   next,
   explicitNext,
   admin,
   signedInAs,
-  badLink,
+  link,
   demo,
 }: {
   next: string;
@@ -32,7 +39,8 @@ export function LoginForm({
   admin: boolean;
   /** email of a customer who is already logged in */
   signedInAs?: string;
-  badLink: boolean;
+  /** what happened to the email link that led here */
+  link?: keyof typeof LINK_NOTES;
   demo: boolean;
 }) {
   const f = useForm();
@@ -62,9 +70,9 @@ export function LoginForm({
           .
         </Notice>
       )}
-      {badLink && (
-        <Notice tone="bad" className="mb-5">
-          That email link has expired or was already used. Log in, or ask for a new link.
+      {link && (
+        <Notice tone={link === "confirmed" ? "info" : "bad"} className="mb-5">
+          {LINK_NOTES[link]}
         </Notice>
       )}
       <form noValidate className="grid gap-5" onSubmit={f.submit((v) => go(v.email, v.password))}>

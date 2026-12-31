@@ -179,3 +179,11 @@ test("an administrator can change a price, add a product and suspend a customer"
     ).status(),
   ).toBe(403);
 });
+test("the login page explains what happened to an email link", async ({ page }) => {
+  await page.goto("/login?confirmed=1");
+  await expect(page.getByText("Your email is confirmed")).toBeVisible();
+  await page.goto("/login?error=browser");
+  await expect(page.getByText(/same browser where you asked/)).toBeVisible();
+  await page.goto("/login?error=link");
+  await expect(page.getByText(/may already be confirmed/)).toBeVisible();
+});

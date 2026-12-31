@@ -7,6 +7,8 @@ import { currentUser } from "@/server/auth";
 import { env } from "@/server/env";
 import { one, type Search } from "@/server/page";
 export const metadata: Metadata = { title: "Log in" };
+/** Problems with an email link that the page can explain. */
+const LINK_ERRORS = ["link", "browser"] as const;
 /** Log in. People who are already logged in go straight on. */
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const q = await searchParams;
@@ -22,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
         explicitNext={!!one(q.next)}
         admin={toConsole}
         signedInAs={user?.email}
-        badLink={one(q.error) === "link"}
+        link={one(q.confirmed) ? "confirmed" : LINK_ERRORS.find((x) => x === one(q.error))}
         demo={env().mode === "local"}
       />
     </AuthSplit>
