@@ -66,7 +66,7 @@ export function ProfileForm({
         <Button type="submit" busy={f.busy}>
           Save profile
         </Button>
-        <Link className="link" href="/forgot-password">
+        <Link className="link" href="/account/password">
           Change password
         </Link>
       </div>

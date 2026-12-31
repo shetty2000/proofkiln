@@ -30,10 +30,12 @@ Request bodies are validated with Zod. The schemas sit in the route file or the 
 |---|---|---|
 | GET | `/api/auth/callback` | Landing point for Supabase email links |
 | POST | `/api/auth/forgot` | Ask for a reset link |
+| POST | `/api/auth/link` | Open a reset link sent from the Supabase dashboard. Does not log in |
 | POST | `/api/auth/login` | Log in |
 | POST | `/api/auth/logout` | Log out |
 | POST | `/api/auth/register` | Create a customer account |
-| POST | `/api/auth/reset` | Set a new password |
+| POST | `/api/auth/reset` | Set a new password with a reset link. Does not log in |
+| DELETE | `/api/auth/reset` | Give a reset up |
 | POST | `/api/contact` | Send a message |
 | GET | `/api/health` | Status and which backend is active |
 | GET | `/api/media/[id]` | Product and division pictures |

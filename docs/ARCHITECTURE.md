@@ -44,6 +44,8 @@ Next.js on Node ── http/route.ts     origin check, login, role, rate limit, 
 
 - Role and account status are read from the database on every request, never from the token.
 - Customers read through row-level security. They have no write access to orders, payments, proofs or production tables at all.
+- Email links never log anyone in. A reset link gives a one-use, 10-minute permission to set one account's password, stored as a hash and separate from sessions.
+- Changing a password while logged in needs the current one. Any password change ends every earlier login at once, on all devices.
 - Another person's record answers "not found", so ids cannot be probed.
 - Buckets are private with no public policies. Downloads are checked, then streamed or given a 60-second link.
 - Uploads are judged by content. SVG with scripts, event handlers or external links is refused. Customer files are served with a sandbox policy.

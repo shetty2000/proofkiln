@@ -92,17 +92,21 @@ export async function createResetToken(email: string) {
     return { userId: u.id, token };
   });
 }
-/** Uses a reset token once and ends the person's other sessions. */
-export async function consumeResetToken(token: string, password: string): Promise<boolean> {
-  const hash = await hashPassword(password);
-  return asService(async (q) => {
-    const [t] = await q<{ user_id: string }>(
+/** Uses the token of a reset link once. Returns whose it is, or null. */
+export async function takeResetToken(token: string): Promise<string | null> {
+  const [t] = await asService((q) =>
+    q<{ user_id: string }>(
       "update local_auth.reset_tokens set used_at = now() where token_hash = $1 and used_at is null and expires_at > now() returning user_id",
       [sha(token)],
-    );
-    if (!t) return false;
-    await q("update auth.users set encrypted_password = $2 where id = $1", [t.user_id, hash]);
-    await q("delete from local_auth.sessions where user_id = $1", [t.user_id]);
-    return true;
+    ),
+  );
+  return t?.user_id ?? null;
+}
+/** Stores a new password and ends all of the person's sessions. */
+export async function setPassword(userId: string, password: string) {
+  const hash = await hashPassword(password);
+  await asService(async (q) => {
+    await q("update auth.users set encrypted_password = $2 where id = $1", [userId, hash]);
+    await q("delete from local_auth.sessions where user_id = $1", [userId]);
   });
 }

@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "@/components/progress";
 import { useState } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useForm } from "../use-form";
 import { Button, buttonStyles } from "../ui/button";
 import { Notice } from "../ui/display";
-import { Field, Input } from "../ui/field";
+import { Field, Input, PasswordInput } from "../ui/field";
 
 /** Heading and introduction shared by the account forms. */
 const Shell = ({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) => (
@@ -80,7 +80,7 @@ export function LoginForm({
           {(p) => <Input {...p} name="email" type="email" autoComplete="email" />}
         </Field>
         <Field label="Password" error={f.fields.password}>
-          {(p) => <Input {...p} name="password" type="password" autoComplete="current-password" />}
+          {(p) => <PasswordInput {...p} name="password" autoComplete="current-password" />}
         </Field>
         {f.error && <Notice tone="bad">{f.error}</Notice>}
         <Button type="submit" size="lg" busy={f.busy}>
@@ -169,7 +169,7 @@ export function RegisterForm({ next }: { next: string }) {
           {(p) => <Input {...p} name="email" type="email" autoComplete="email" />}
         </Field>
         <Field label="Password" hint="At least 10 characters" error={f.fields.password}>
-          {(p) => <Input {...p} name="password" type="password" autoComplete="new-password" />}
+          {(p) => <PasswordInput {...p} name="password" autoComplete="new-password" />}
         </Field>
         {f.error && <Notice tone="bad">{f.error}</Notice>}
         <Button type="submit" size="lg" busy={f.busy}>
@@ -228,39 +228,60 @@ export function ForgotPasswordForm({ local }: { local: boolean }) {
     </Shell>
   );
 }
-/** Form that sets a new password. */
-export function ResetPasswordForm({ token }: { token?: string }) {
+/** Form that sets a new password after a reset link. It does not log in, and leaving gives the link up. */
+export function ResetPasswordForm({ email }: { email: string }) {
   const f = useForm();
+  const router = useRouter();
   /** True once the password has been changed. */
   const [done, setDone] = useState(false);
+  /** Gives the reset up. The boxes are emptied first, so the browser has nothing to offer to save. */
+  async function cancel() {
+    document.querySelectorAll<HTMLInputElement>("input").forEach((i) => (i.value = ""));
+    await api("DELETE", "/api/auth/reset").catch(() => {});
+    router.push("/login");
+  }
   if (done)
     return (
-      <Shell title="Password changed" intro="Use your new password from now on.">
+      <Shell
+        title="Password changed"
+        intro="Every device has been logged out. Log in with your new password to continue."
+      >
         <Link href="/login" className={buttonStyles()}>
-          Continue
+          Log in
         </Link>
       </Shell>
     );
   return (
-    <Shell title="Choose a new password" intro="You will be logged out on your other devices.">
+    <Shell
+      title="Choose a new password"
+      intro={`For ${email}. You are not logged in. Nothing changes until you press Change password.`}
+    >
       <form
         noValidate
         className="grid gap-5"
         onSubmit={f.submit(async (v) => {
-          if (v.password !== v.again) throw new Error("The two passwords do not match");
-          await api("POST", "/api/auth/reset", { password: v.password, token });
+          if (v.password !== v.again)
+            throw new ApiError(400, "MISMATCH", "The two passwords do not match", {
+              fields: { again: "This does not match the new password" },
+            });
+          await api("POST", "/api/auth/reset", { password: v.password });
           setDone(true);
         })}
       >
+        {/* Tells password managers which account this is */}
+        <input type="text" hidden autoComplete="username" value={email} readOnly />
         <Field label="New password" hint="At least 10 characters" error={f.fields.password}>
-          {(p) => <Input {...p} name="password" type="password" autoComplete="new-password" />}
+          {(p) => <PasswordInput {...p} name="password" autoComplete="new-password" />}
         </Field>
-        <Field label="Repeat new password">
-          {(p) => <Input {...p} name="again" type="password" autoComplete="new-password" />}
+        <Field label="Repeat new password" error={f.fields.again}>
+          {(p) => <PasswordInput {...p} name="again" autoComplete="new-password" />}
         </Field>
         {f.error && <Notice tone="bad">{f.error}</Notice>}
         <Button type="submit" size="lg" busy={f.busy}>
           Change password
+        </Button>
+        <Button variant="ghost" onClick={cancel} disabled={f.busy}>
+          Cancel, keep my old password
         </Button>
       </form>
     </Shell>

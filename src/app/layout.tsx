@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import { Suspense } from "react";
 import { Motion } from "@/components/motion";
+import { EmailLink } from "@/components/site/email-link";
 import { PageProgress } from "@/components/progress";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense>
           <PageProgress />
         </Suspense>
+        <EmailLink />
         <Motion>{children}</Motion>
         <Toaster
           position="bottom-right"

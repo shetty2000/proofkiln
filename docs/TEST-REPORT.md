@@ -1,8 +1,8 @@
 # Test report
 
-Generated 2026-12-31 11:18 UTC by `npm run test:report` from the latest runs.
+Generated 2026-12-31 12:25 UTC by `npm run test:report` from the latest runs.
 
-**98 of 98 automated tests passed** (72 unit, component and integration; 26 in a real browser against a production build).
+**101 of 101 automated tests passed** (72 unit, component and integration; 29 in a real browser against a production build).
 
 ## The 30 mandatory cases
 
@@ -126,7 +126,10 @@ Generated 2026-12-31 11:18 UTC by `npm run test:report` from the latest runs.
 - Pass: browser (desktop) > cross-site writes, bad bodies and wrong passwords are refused
 - Pass: browser (desktop) > the server prices for itself and ignores the browser
 - Pass: browser (desktop) > a forgotten password can be reset once
+- Pass: browser (desktop) > changing a password needs the current one and logs other devices out
 - Pass: browser (desktop) > an administrator can change a price, add a product and suspend a customer
+- Pass: browser (desktop) > the login page explains what happened to an email link
+- Pass: browser (desktop) > a typed password can be shown and hidden
 - Pass: browser (desktop) > the homepage piece redraws as you type and carries the wording into the studio
 - Pass: browser (desktop) > every division and product picture on the homepage loads
 - Pass: browser (desktop) > the main button on a product without artwork opens the studio

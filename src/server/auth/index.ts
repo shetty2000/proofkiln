@@ -4,9 +4,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { asService } from "../db";
 import { env, siteUrl } from "../env";
-import { AppError, badRequest, conflict, unauthorized } from "../http/errors";
+import { AppError, badRequest, conflict } from "../http/errors";
 import * as local from "./local";
+import { dropTicket, giveTicket, returnTicket, spendTicket } from "./reset";
 import { supabaseServer } from "./supabase";
+import { supabaseAdmin } from "./supabase-admin";
 
 /** The logged-in person. */
 export interface SessionUser {
@@ -31,26 +33,40 @@ const cookieOpts = (maxAge: number) => ({
   maxAge,
 });
 
-/** The signed-in, active user, or null. Role comes from the database on every request, never from the token. */
+/** The logged-in, active user, or null. Role comes from the database on every request, never from the token. */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
   let id: string | null = null;
+  /** When the person last proved who they are, in seconds. Renewing a session does not change it. */
+  let since = Infinity;
   if (env().mode === "supabase") {
     // Checks the token's signature here, against the project's public key, so no call to Supabase is needed.
     const { data } = await (await supabaseServer()).auth.getClaims();
     id = data?.claims.sub ?? null;
+    if (data) since = loginTime(data.claims);
   } else {
     const token = (await cookies()).get(COOKIE)?.value;
     id = token ? await local.userIdForToken(token) : null;
   }
   if (!id) return null;
   const [u] = await asService((q) =>
-    q<SessionUser>(
-      "select id, email, full_name, phone, company, billing, role, status, created_at from profiles where id = $1",
+    q<SessionUser & { cutoff: number }>(
+      "select id, email, full_name, phone, company, billing, role, status, created_at, coalesce(extract(epoch from password_changed_at), 0)::float8 as cutoff from profiles where id = $1",
       [id],
     ),
   );
-  return u && u.status === "active" ? { ...u, created_at: new Date(u.created_at).toISOString() } : null;
+  if (!u || u.status !== "active") return null;
+  const { cutoff, ...user } = u;
+  // Logins from before the last password change are over. Tokens count in whole seconds.
+  if (since < Math.floor(cutoff)) return null;
+  return { ...user, created_at: new Date(u.created_at).toISOString() };
 });
+/** The time of the latest login recorded in a token. */
+function loginTime(claims: { iat: number; amr?: unknown }): number {
+  const times = Array.isArray(claims.amr)
+    ? claims.amr.map((m) => Number((m as { timestamp?: number })?.timestamp)).filter(Number.isFinite)
+    : [];
+  return times.length ? Math.max(...times) : claims.iat;
+}
 
 /** For pages: returns the user, or redirects to log in. */
 export async function requirePageUser(next: string): Promise<SessionUser> {
@@ -131,10 +147,10 @@ export async function login(email: string, password: string): Promise<{ role: st
   return { role: p.role };
 }
 
-/** Ends the session. */
+/** Ends the session on this device. */
 export async function logout() {
   if (env().mode === "supabase") {
-    await (await supabaseServer()).auth.signOut();
+    await (await supabaseServer()).auth.signOut({ scope: "local" });
     return;
   }
   const jar = await cookies();
@@ -157,23 +173,110 @@ export async function requestReset(email: string): Promise<{ userId: string; lin
     return null;
   }
   const r = await local.createResetToken(email);
-  return r && { userId: r.userId, link: `${siteUrl()}/reset-password?token=${r.token}` };
+  return r && { userId: r.userId, link: `${siteUrl()}/api/auth/callback?reset=${r.token}` };
 }
 
-/** Sets a new password from a reset link. */
-export async function resetPassword(password: string, token?: string) {
-  if (env().mode === "supabase") {
-    const sb = await supabaseServer();
-    if (!(await sb.auth.getUser()).data.user)
-      throw unauthorized("This reset link has expired. Request a new one");
-    const { error } = await sb.auth.updateUser({ password });
-    if (error) throw badRequest(error.message);
-    return;
+/** What an email link turned out to be. */
+export type LinkResult = "reset" | "confirmed" | "wrong-browser" | "invalid";
+
+/**
+ * Finishes an email link. No link logs anyone in: a reset link gives a ticket to choose a password, and a
+ * confirmation link only confirms the address. Sessions that Supabase makes on the way are ended here.
+ */
+export async function followLink(i: {
+  code?: string;
+  localToken?: string;
+  reset: boolean;
+}): Promise<LinkResult> {
+  if (env().mode === "local") {
+    const id = i.localToken ? await local.takeResetToken(i.localToken) : null;
+    if (!id) return "invalid";
+    await logout();
+    await giveTicket(id);
+    return "reset";
   }
-  if (!token || !(await local.consumeResetToken(token, password)))
+  if (!i.code) return "invalid";
+  const { data, error } = await (await supabaseServer({ keep: false })).auth.exchangeCodeForSession(i.code);
+  // Supabase only adds a code after accepting the link, so a new address is confirmed even if this fails.
+  if (error || !data.session) return i.reset ? "wrong-browser" : "confirmed";
+  await endSession(data.session.access_token);
+  if (!i.reset) return "confirmed";
+  await logout();
+  await giveTicket(data.user.id);
+  return "reset";
+}
+
+/**
+ * Finishes an email link sent from the Supabase dashboard. It carries a session instead of a code; that
+ * session is checked, ended, and exchanged for a ticket.
+ */
+export async function followDashboardLink(accessToken: string) {
+  const expired = new AppError(401, "LINK_EXPIRED", "That email link has expired. Ask for a new one");
+  if (env().mode !== "supabase") throw expired;
+  const { data, error } = await supabaseAdmin().auth.getUser(accessToken);
+  if (error || !data.user) throw expired;
+  // A session made with a password did not come from an email, and must not open a way round that password.
+  const claims = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString());
+  if (JSON.stringify(claims.amr ?? "password").includes("password")) throw expired;
+  await endSession(accessToken);
+  await logout();
+  await giveTicket(data.user.id);
+}
+/** Ends one Supabase session. */
+async function endSession(accessToken: string) {
+  const { error } = await supabaseAdmin().auth.admin.signOut(accessToken, "local");
+  if (error) console.error("[auth] session not ended", error.message);
+}
+
+/** Stores a new password and ends every login of the account, on every device. */
+async function storePassword(userId: string, password: string) {
+  if (env().mode === "supabase") {
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { password });
+    if (error) throw badRequest(error.message, { fields: { password: error.message } });
+  } else await local.setPassword(userId, password);
+  await asService((q) => q("update profiles set password_changed_at = now() where id = $1", [userId]));
+}
+
+/** Sets a new password with the ticket from a reset link. The person still has to log in afterwards. */
+export async function resetPassword(password: string): Promise<string> {
+  const id = await spendTicket();
+  if (!id)
     throw badRequest(
-      "This reset link has expired or was already used. Request a new one",
+      "This reset link has expired or was already used. Ask for a new one",
       undefined,
       "RESET_EXPIRED",
     );
+  try {
+    await storePassword(id, password);
+  } catch (e) {
+    await returnTicket(id);
+    throw e;
+  }
+  await dropTicket();
+  await logout();
+  return id;
+}
+
+/** Changes the password of a logged-in person, who has to give the current one. Only this device stays in. */
+export async function changePassword(u: SessionUser, current: string, password: string) {
+  if (!(await passwordIsRight(u.email, current)))
+    throw badRequest("That is not your current password", {
+      fields: { current: "That is not your current password" },
+    });
+  if (current === password)
+    throw badRequest("Choose a different password", {
+      fields: { password: "Choose one you are not using now" },
+    });
+  await storePassword(u.id, password);
+  await login(u.email, password);
+}
+/** Checks a password without logging in. */
+async function passwordIsRight(email: string, password: string): Promise<boolean> {
+  if (env().mode === "local") return !!(await local.verifyPassword(email, password));
+  const { data, error } = await (
+    await supabaseServer({ keep: false })
+  ).auth.signInWithPassword({ email, password });
+  if (error || !data.session) return false;
+  await endSession(data.session.access_token);
+  return true;
 }

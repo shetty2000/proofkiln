@@ -9,6 +9,7 @@ import type { SessionUser } from "../auth";
 export type NotifyEvent =
   | "registration"
   | "password_reset"
+  | "password_changed"
   | "order_confirmation"
   | "payment_simulated"
   | "payment_failed"
@@ -63,6 +64,15 @@ export async function notify(userId: string, m: Message) {
     console.error(`[notify] ${m.event}`, e);
   }
 }
+/** Tells a person that their password changed, in case it was not them. */
+export const passwordChanged = (userId: string) =>
+  notify(userId, {
+    event: "password_changed",
+    title: "Your password was changed",
+    body: "Every device that was logged in before has been logged out. If this was not you, reset your password now and contact us.",
+    link: "/account/password",
+    cta: "Check your account",
+  });
 /** Tells every active administrator. */
 export async function notifyAdmins(m: Message) {
   const admins = await asService((q) =>

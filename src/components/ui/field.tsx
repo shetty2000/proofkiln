@@ -1,5 +1,6 @@
 "use client";
-import { useId } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /** Shared look of inputs, text areas and dropdowns. */
@@ -9,6 +10,25 @@ export const controlStyles =
 /** Text input. */
 export function Input({ className, ...p }: React.ComponentProps<"input">) {
   return <input className={cn(controlStyles, className)} {...p} />;
+}
+/** Password input with a button that shows or hides what was typed. */
+export function PasswordInput({ className, ...p }: Omit<React.ComponentProps<"input">, "type">) {
+  /** Whether the password can be read on screen. */
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <Input {...p} type={shown ? "text" : "password"} className={cn("pr-12", className)} />
+      <button
+        type="button"
+        aria-label={shown ? "Hide what you typed" : "Show what you typed"}
+        aria-pressed={shown}
+        onClick={() => setShown(!shown)}
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center text-mute-ink hover:text-ink"
+      >
+        {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
+    </>
+  );
 }
 /** Multi-line text input. */
 export function Textarea({ className, ...p }: React.ComponentProps<"textarea">) {

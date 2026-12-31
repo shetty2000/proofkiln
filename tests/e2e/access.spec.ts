@@ -102,19 +102,83 @@ test("a forgotten password can be reset once", async ({ page, browser }) => {
   await expect(row).toContainText("Logged, not sent");
   await row.getByRole("button", { name: "Preview" }).click();
   const link = (await admin.frameLocator("iframe").getByRole("link").getAttribute("href"))!;
+  // Another device is logged in to the account all along.
+  const phone = await (await browser.newContext()).newPage();
+  await login(phone, { email: "reset@example.test", password: "first-password-1" });
+
+  // Opening the link shows one form for one account, and is not a login.
+  const loggedOut = async () => {
+    expect((await page.request.get("/api/profile")).status()).toBe(401);
+    expect((await page.request.get("/api/orders")).status()).toBe(401);
+  };
   await page.goto(link);
+  await expect(page).toHaveURL(/\/new-password$/);
+  await expect(page.getByText("For reset@example.test")).toBeVisible();
+  await expect(page.getByRole("link")).toHaveCount(2); // skip link and logo only
+  await loggedOut();
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/login\?next=/);
+
+  // Typing without pressing the button changes nothing, and cancelling gives the link up.
+  await page.goto("/new-password");
+  await page.getByLabel("New password", { exact: true }).fill("typed-not-sent-1");
+  await page.getByRole("button", { name: "Cancel, keep my old password" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await loggedOut();
+  expect((await phone.request.get("/api/profile")).status()).toBe(200);
+  await page.goto("/new-password");
+  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  // The same link a second time.
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/login\?error=link/);
+
+  // A new link, used properly.
+  await page.request.post("/api/auth/forgot", { data: { email: "reset@example.test" } });
+  await admin.reload();
+  await row.getByRole("button", { name: "Preview" }).click();
+  const second = (await admin.frameLocator("iframe").getByRole("link").getAttribute("href"))!;
+  expect(second).not.toBe(link);
+  await page.goto(second);
   await page.getByLabel("New password", { exact: true }).fill("second-password-2");
+  await page.getByLabel("Repeat new password").fill("second-password-3");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("This does not match the new password")).toBeVisible();
   await page.getByLabel("Repeat new password").fill("second-password-2");
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.getByRole("heading", { name: "Password changed" })).toBeVisible();
-  await login(page, { email: "reset@example.test", password: "second-password-2" });
+  await loggedOut();
+  // The other device is out at once, the old password is dead, and the permission is spent.
+  expect((await phone.request.get("/api/profile")).status()).toBe(401);
+  const attempt = (password: string) =>
+    page.request.post("/api/auth/login", { data: { email: "reset@example.test", password } });
+  expect((await attempt("first-password-1")).status()).toBe(401);
   expect(
-    (
-      await page.request.post("/api/auth/reset", {
-        data: { password: "third-password-3", token: new URL(link).searchParams.get("token") },
-      })
-    ).status(),
+    (await page.request.post("/api/auth/reset", { data: { password: "third-password-3" } })).status(),
   ).toBe(400);
+  await login(page, { email: "reset@example.test", password: "second-password-2" });
+});
+test("changing a password needs the current one and logs other devices out", async ({ page, browser }) => {
+  await page.request.post("/api/auth/register", {
+    data: { full_name: "Change Me", email: "change@example.test", password: "first-password-1" },
+  });
+  const phone = await (await browser.newContext()).newPage();
+  await login(phone, { email: "change@example.test", password: "first-password-1" });
+  await page.goto("/account/profile");
+  await page.getByRole("link", { name: "Change password" }).click();
+  const fill = async (current: string, next: string) => {
+    await page.getByLabel("Current password").fill(current);
+    await page.getByLabel("New password", { exact: true }).fill(next);
+    await page.getByLabel("Repeat new password").fill(next);
+    await page.getByRole("button", { name: "Change password" }).click();
+  };
+  await fill("wrong-password-1", "second-password-2");
+  await expect(page.getByText("That is not your current password")).toBeVisible();
+  expect((await phone.request.get("/api/profile")).status()).toBe(200);
+  await fill("first-password-1", "second-password-2");
+  await expect(page.getByText(/Other devices are logged out/)).toBeVisible();
+  await expect(page).toHaveURL(/\/account\/profile/);
+  expect((await phone.request.get("/api/profile")).status()).toBe(401);
+  expect((await page.request.get("/api/profile")).status()).toBe(200);
 });
 test("an administrator can change a price, add a product and suspend a customer", async ({
   page,
@@ -186,4 +250,20 @@ test("the login page explains what happened to an email link", async ({ page }) 
   await expect(page.getByText(/same browser where you asked/)).toBeVisible();
   await page.goto("/login?error=link");
   await expect(page.getByText(/may already be confirmed/)).toBeVisible();
+});
+test("a typed password can be shown and hidden", async ({ page }) => {
+  for (const [path, label] of [
+    ["/login", "Password"],
+    ["/register", "Password"],
+  ]) {
+    await page.goto(path);
+    const box = page.getByLabel(label, { exact: true });
+    await box.fill("correct-horse-1");
+    await expect(box).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show what you typed" }).first().click();
+    await expect(box).toHaveAttribute("type", "text");
+    await expect(box).toHaveValue("correct-horse-1");
+    await page.getByRole("button", { name: "Hide what you typed" }).click();
+    await expect(box).toHaveAttribute("type", "password");
+  }
 });
