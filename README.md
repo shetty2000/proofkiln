@@ -8,8 +8,8 @@ Customers configure a product, see the price change as they type, design it in t
 
 | | |
 |---|---|
-| ![Homepage](docs/images/home.webp) | ![Product page with live preview and price](docs/images/product.webp) |
-| ![Design studio](docs/images/studio.webp) | ![Production console](docs/images/console.webp) |
+| ![Homepage](docs/images/home.png) | ![Product page with live preview and price](docs/images/product.png) |
+| ![Design studio](docs/images/studio.png) | ![Production console](docs/images/console.png) |
 
 ## See it in five minutes
 
