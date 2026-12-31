@@ -119,32 +119,55 @@ async function startLocalSession(userId: string) {
   (await cookies()).set(COOKIE, token, cookieOpts(maxAge));
 }
 
-/** Checks the details and starts a session. */
-export async function login(email: string, password: string): Promise<{ role: string }> {
+/**
+ * Checks the details and starts a session. With `adminOnly`, used by the console's own login page, a
+ * customer account is turned away before any session reaches the browser.
+ */
+export async function login(
+  email: string,
+  password: string,
+  { adminOnly = false } = {},
+): Promise<{ role: string }> {
   const wrong = new AppError(401, "BAD_CREDENTIALS", "Email or password is incorrect");
-  let id: string;
   if (env().mode === "supabase") {
-    const sb = await supabaseServer();
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    const { data, error } = await (
+      await supabaseServer({ keep: false })
+    ).auth.signInWithPassword({ email, password });
     if (error)
       throw error.code === "email_not_confirmed"
         ? new AppError(403, "EMAIL_NOT_CONFIRMED", "Confirm your email first. Check your inbox for the link")
         : wrong;
-    id = data.user.id;
-  } else {
-    const found = await local.verifyPassword(email, password);
-    if (!found) throw wrong;
-    id = found;
+    const { access_token, refresh_token } = data.session;
+    const role = await roleOf(data.user.id, () => endSession(access_token), adminOnly);
+    // Everything is in order: only now does the browser get the session.
+    const kept = await (await supabaseServer()).auth.setSession({ access_token, refresh_token });
+    if (kept.error) throw new AppError(502, "LOGIN_FAILED", "The login did not finish. Try again");
+    return { role };
   }
+  const found = await local.verifyPassword(email, password);
+  if (!found) throw wrong;
+  const role = await roleOf(found, async () => {}, adminOnly);
+  await startLocalSession(found);
+  return { role };
+}
+/** The role of an account that may log in. Otherwise ends the attempt with the reason. */
+async function roleOf(id: string, undo: () => Promise<void>, adminOnly: boolean): Promise<string> {
   const [p] = await asService((q) =>
     q<{ role: string; status: string }>("select role, status from profiles where id = $1", [id]),
   );
   if (!p || p.status !== "active") {
-    if (env().mode === "supabase") await (await supabaseServer()).auth.signOut();
+    await undo();
     throw new AppError(403, "SUSPENDED", "This account is suspended. Contact us for help");
   }
-  if (env().mode === "local") await startLocalSession(id);
-  return { role: p.role };
+  if (adminOnly && p.role !== "admin") {
+    await undo();
+    throw new AppError(
+      403,
+      "NOT_ADMIN",
+      "This is not an administrator account. Use the customer log in instead",
+    );
+  }
+  return p.role;
 }
 
 /** Ends the session on this device. */

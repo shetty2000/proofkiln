@@ -47,7 +47,7 @@ export function LoginForm({
   const router = useRouter();
   /** Logs in and opens the right page for the person's role. */
   const go = async (email: string, password: string) => {
-    const r = await api<{ role: string }>("POST", "/api/auth/login", { email, password });
+    const r = await api<{ role: string }>("POST", "/api/auth/login", { email, password, admin });
     router.push(!explicitNext && r.role === "admin" ? "/admin" : next);
     router.refresh();
   };
@@ -106,14 +106,16 @@ export function LoginForm({
           <h2 className="text-base">Quick log in</h2>
           <p className="mb-4 mt-1 text-sm text-mute-ink">Available on the local copy only.</p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={f.busy}
-              onClick={() => f.run(() => go("customer@proofkiln.test", "Proofkiln-demo-1"))}
-            >
-              Log in as customer
-            </Button>
+            {!admin && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={f.busy}
+                onClick={() => f.run(() => go("customer@proofkiln.test", "Proofkiln-demo-1"))}
+              >
+                Log in as customer
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"

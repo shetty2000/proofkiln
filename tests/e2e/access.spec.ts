@@ -267,3 +267,21 @@ test("a typed password can be shown and hidden", async ({ page }) => {
     await expect(box).toHaveAttribute("type", "password");
   }
 });
+test("the admin login turns customers away without logging them in", async ({ page }) => {
+  await page.goto("/admin");
+  const enter = async (who: { email: string; password: string }) => {
+    await page.getByLabel("Email").fill(who.email);
+    await page.getByLabel("Password", { exact: true }).fill(who.password);
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+  };
+  await enter(CUSTOMER);
+  await expect(page.getByText("This is not an administrator account")).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin/);
+  expect((await page.request.get("/api/profile")).status()).toBe(401);
+  // A wrong password gets the usual answer, so this page does not reveal which accounts exist.
+  await enter({ ...CUSTOMER, password: "wrong-password-1" });
+  await expect(page.getByText("Email or password is incorrect")).toBeVisible();
+  await enter(ADMIN);
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+});

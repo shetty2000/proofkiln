@@ -1,8 +1,8 @@
 # Test report
 
-Generated 2026-12-31 12:46 UTC by `npm run test:report` from the latest runs.
+Generated 2026-12-31 13:36 UTC by `npm run test:report` from the latest runs.
 
-**101 of 101 automated tests passed** (72 unit, component and integration; 29 in a real browser against a production build).
+**102 of 102 automated tests passed** (72 unit, component and integration; 30 in a real browser against a production build).
 
 ## The 30 mandatory cases
 
@@ -130,6 +130,7 @@ Generated 2026-12-31 12:46 UTC by `npm run test:report` from the latest runs.
 - Pass: browser (desktop) > an administrator can change a price, add a product and suspend a customer
 - Pass: browser (desktop) > the login page explains what happened to an email link
 - Pass: browser (desktop) > a typed password can be shown and hidden
+- Pass: browser (desktop) > the admin login turns customers away without logging them in
 - Pass: browser (desktop) > the homepage piece redraws as you type and carries the wording into the studio
 - Pass: browser (desktop) > every division and product picture on the homepage loads
 - Pass: browser (desktop) > the main button on a product without artwork opens the studio
